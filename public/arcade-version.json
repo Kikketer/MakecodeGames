@@ -1,6 +1,6 @@
 {
-  "simulator": "4.2.1",
-  "simUrl": "/simulator/4.2.1/slim.html",
-  "cdnUrl": "/simulator/4.2.1/cdn",
-  "targetVersion": "4.2.1"
+  "simulator": "4.2.2",
+  "simUrl": "/simulator/4.2.2/slim.html",
+  "cdnUrl": "/simulator/4.2.2/cdn",
+  "targetVersion": "4.2.2"
 }
