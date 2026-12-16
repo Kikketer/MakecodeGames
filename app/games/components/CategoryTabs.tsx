@@ -3,9 +3,9 @@ import Link from "next/link";
 type Tab = { label: string; slug?: string; href?: string };
 
 const BUILT_IN: Tab[] = [
-  { label: "Today", slug: "all" },
+  { label: "Today", slug: "all", href: "/games" },
   { label: "All", href: "/games/all" },
-  { label: "Game Jams", slug: "game-jams" },
+  { label: "Game Jams", slug: "game-jams", href: "/games/jams" },
 ];
 
 export function CategoryTabs({
@@ -20,8 +20,8 @@ export function CategoryTabs({
   return (
     <nav className="flex flex-wrap gap-2 border-b-4 border-makecode-white pb-2">
       {tabs.map((tab) => {
-        const href = tab.href ?? `/games?category=${tab.slug}`;
-        const isActive = tab.href ? allActive : active === tab.slug;
+        const href = tab.href ?? "/games";
+        const isActive = tab.slug ? active === tab.slug : allActive;
         return (
           <Link
             key={tab.href ?? tab.slug}

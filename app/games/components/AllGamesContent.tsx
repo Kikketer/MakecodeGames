@@ -1,26 +1,24 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
 import type { GameWithStats } from "@/app/games/types";
 import { CategoryTabs } from "./CategoryTabs";
 import { AlphabetIndex } from "./AlphabetIndex";
 import { AllGamesPagination } from "./AllGamesPagination";
 import { GameCard } from "./GameCard";
 
-const PAGE_SIZE = 20;
+export const ALL_GAMES_PAGE_SIZE = 20;
 
-type Props = {
+export function AllGamesContent({
+  letter,
+  games,
+  counts,
+  page,
+}: {
   letter: string;
   games: GameWithStats[];
   counts: Record<string, number>;
-};
-
-export function AllGamesClient({ letter, games, counts }: Props) {
-  const searchParams = useSearchParams();
-  const page = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1));
-  const start = (page - 1) * PAGE_SIZE;
-  const pageGames = games.slice(start, start + PAGE_SIZE);
+  page: number;
+}) {
   const displayLetter = letter === "other" ? "#" : letter;
+  const pageGames = games.slice((page - 1) * ALL_GAMES_PAGE_SIZE, page * ALL_GAMES_PAGE_SIZE);
 
   return (
     <main className="flex flex-1 flex-col gap-6 bg-makecode-dark px-6 py-6">
@@ -43,7 +41,7 @@ export function AllGamesClient({ letter, games, counts }: Props) {
         <p className="font-sans text-white">No games under {displayLetter}.</p>
       )}
 
-      <AllGamesPagination letter={letter} page={page} total={games.length} limit={PAGE_SIZE} />
+      <AllGamesPagination letter={letter} page={page} total={games.length} limit={ALL_GAMES_PAGE_SIZE} />
     </main>
   );
 }
