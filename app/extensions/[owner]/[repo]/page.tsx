@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getExtension, sortedTools } from "@/content/extensions";
+import { extensions, getExtension, sortedTools } from "@/content/extensions";
+
+export function generateStaticParams() {
+  return extensions.map((extension) => ({ owner: extension.owner, repo: extension.repo }));
+}
 
 export async function generateMetadata({
   params,

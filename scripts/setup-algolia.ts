@@ -1,6 +1,16 @@
+import { createClient } from "@supabase/supabase-js";
 import { getAlgoliaWriteClient, GAMES_INDEX, FORUM_TOPICS_INDEX, EXTENSION_TOOLS_INDEX } from "../lib/algolia";
-import { supabaseServer } from "../lib/supabase-server";
 import { extensions } from "../content/extensions";
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
+}
+
+const supabaseServer = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 
 const GAME_FIELDS = [
   "id",

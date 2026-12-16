@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { GameWithStats, ForumTopic, searchGamesAndTopics, recordClick } from "@/app/games/actions";
+import type { GameWithStats, ForumTopic } from "@/app/games/types";
+import { recordClick, searchGamesAndTopicsClient } from "@/lib/game-client-data";
 
 const DEBOUNCE_MS = 250;
 const MAX_DROPDOWN_RESULTS = 4;
@@ -64,7 +65,7 @@ export function SearchBox() {
     const timer = setTimeout(async () => {
       setPending(true);
       try {
-        const { topics: matchedTopics, games: matchedGames } = await searchGamesAndTopics(trimmed, MAX_DROPDOWN_RESULTS);
+        const { topics: matchedTopics, games: matchedGames } = await searchGamesAndTopicsClient(trimmed, MAX_DROPDOWN_RESULTS);
         setTopics(matchedTopics);
         setGames(matchedGames);
         setHighlightedIndex(-1);

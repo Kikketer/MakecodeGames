@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { compileNativeAction } from "./actions";
 import ArchInstructions from "./arch-instructions";
 import { useTurnstile } from "@/lib/use-turnstile";
 
@@ -12,6 +11,10 @@ interface CompileResult {
   filename: string;
   url: string;
 }
+
+type CompileNativeResponse =
+  | { ok: true; base64: string; projectName: string; filename: string; log: string[] }
+  | { ok: false; error: string; log: string[] };
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binary = atob(base64);
@@ -62,7 +65,8 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
       appendLog([`Uploading ${file.name} (${(file.size / 1024).toFixed(1)} KB) for ${arch}...`]);
 
       try {
-        const res = await compileNativeAction(form);
+        const response = await fetch("/api/compile-native", { method: "POST", body: form });
+        const res = (await response.json()) as CompileNativeResponse;
 
         if (!res.ok) {
           appendLog(res.log);

@@ -1,13 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { User } from "@supabase/supabase-js";
+import type { User } from "@supabase/supabase-js";
 import { signInWithMicrosoft } from "@/lib/auth-client";
-import { signOut } from "@/app/games/actions";
+import { supabase } from "@/lib/supabase";
 
-export function AuthButton({ user }: { user: User | null }) {
+export function AuthButton() {
+  const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setUser(data.session?.user ?? null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -59,14 +75,13 @@ export function AuthButton({ user }: { user: User | null }) {
           className="absolute right-0 z-10 mt-2 min-w-[10rem] border-2 border-makecode-black bg-makecode-white p-2 shadow-[4px_4px_0_#000000]"
           role="menu"
         >
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="w-full border-2 border-makecode-black bg-makecode-red px-3 py-1 font-sans text-sm font-bold text-white hover:bg-makecode-pink"
-            >
-              Sign out
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={() => void supabase?.auth.signOut()}
+            className="w-full border-2 border-makecode-black bg-makecode-red px-3 py-1 font-sans text-sm font-bold text-white hover:bg-makecode-pink"
+          >
+            Sign out
+          </button>
         </div>
       )}
     </div>

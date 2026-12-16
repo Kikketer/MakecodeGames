@@ -1,6 +1,6 @@
 "use client";
 
-import { GameWithStats } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
 
 export function PlayControl({ game }: { game: GameWithStats }) {
   return (

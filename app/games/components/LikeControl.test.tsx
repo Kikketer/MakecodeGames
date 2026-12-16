@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { LikeControl } from "./LikeControl";
-import type { GameWithStats } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
 
 function makeGame(likes: number): GameWithStats {
   return { id: "game-1", likes } as unknown as GameWithStats;

@@ -10,10 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ingest games from MakeCode forums
-        # This just starts the ingest Workflow and gets an immediate ack -
+        # This just starts the ingest run and gets an immediate ack —
         # the route no longer waits for ingest to finish. Watch progress and
-        # results in the Vercel dashboard (Observability > Workflows) or the
-        # ingest_log table, not this job's logs.
+        # results in the ingest_log table or ingest-box logs, not this job's logs.
         run: |
           curl -sS --fail-with-body -X POST "${{ vars.INGEST_URL }}/api/games/ingest" \
             -H "Authorization: Bearer ${{ secrets.INGEST_SECRET }}" \

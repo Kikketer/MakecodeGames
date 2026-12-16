@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { setSessionFromTokens } from "./actions";
+import { supabase } from "@/lib/supabase";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -12,18 +12,15 @@ export default function AuthCallbackPage() {
     const access_token = hash.get("access_token");
     const refresh_token = hash.get("refresh_token");
 
-    if (!access_token || !refresh_token) {
+    if (!access_token || !refresh_token || !supabase) {
       router.replace("/games?error=missing-tokens");
       return;
     }
 
-    setSessionFromTokens({ access_token, refresh_token })
-      .then((result) => {
-        if ("error" in result) {
-          router.replace("/games?error=auth-failed");
-        } else {
-          router.replace("/games");
-        }
+    supabase.auth
+      .setSession({ access_token, refresh_token })
+      .then(({ error }) => {
+        router.replace(error ? "/games?error=auth-failed" : "/games");
       })
       .catch(() => router.replace("/games?error=auth-failed"));
   }, [router]);

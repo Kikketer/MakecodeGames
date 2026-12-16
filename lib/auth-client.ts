@@ -3,6 +3,7 @@
 import { supabase } from "@/lib/supabase";
 
 export async function signInWithMicrosoft() {
+  if (!supabase) throw new Error("Supabase auth is not configured");
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "azure",
     options: {
