@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
 import { loadStaticGameData } from "@/lib/static-games";
 import { JamGamesView } from "../../components/JamGamesView";
 import { gamesForJam } from "../jam-utils";
 
 export function generateStaticParams() {
   const data = loadStaticGameData();
-  return data.jams.map((jam) => ({ jam: jam.id }));
+  const params = data.jams.map((jam) => ({ jam: jam.id }));
+  // output:export rejects a dynamic route whose generateStaticParams result is empty.
+  return params.length > 0 ? params : [{ jam: "empty" }];
 }
 
 export default async function GameJamPage({
@@ -15,7 +16,5 @@ export default async function GameJamPage({
 }) {
   const { jam: activeJam } = await params;
   const data = loadStaticGameData();
-  if (!data.jams.some((jam) => jam.id === activeJam)) notFound();
-
   return <JamGamesView jams={data.jams} activeJam={activeJam} games={gamesForJam(data.games, activeJam)} />;
 }

@@ -16,7 +16,8 @@ export function generateStaticParams() {
     }
   }
 
-  return params;
+  // output:export rejects a dynamic route whose generateStaticParams result is empty.
+  return params.length > 0 ? params : [{ letter: "other", page: "2" }];
 }
 
 export default async function AllGamesLetterPageNumber({
@@ -31,8 +32,5 @@ export default async function AllGamesLetterPageNumber({
   const page = Number(rawPage);
   const data = loadStaticGameData();
   const games = gamesForLetter(data.games, letter);
-  const pageCount = Math.max(1, Math.ceil(games.length / ALL_GAMES_PAGE_SIZE));
-  if (page < 2 || page > pageCount) notFound();
-
   return <AllGamesContent letter={letter} games={games} counts={letterCounts(data.games)} page={page} />;
 }
