@@ -57,7 +57,7 @@ The production site is a static Next.js export hosted on Cloudflare Pages:
 2. `next build` with `output: "export"` prerenders the static shell and data-driven index pages into `out/`.
 3. Game search runs in the browser against Algolia using a search-only public key, then hydrates results from the static snapshot. If Algolia is unavailable it falls back to local title/topic search.
 4. The small dynamic API surface lives in `functions/` as Cloudflare Pages Functions:
-   - `POST /api/clicks` writes click events to Supabase using the service-role key held by Cloudflare.
+   - `POST /api/clicks` writes click events to Supabase using the Supabase secret key held by Cloudflare.
    - `POST /api/compile`, `/api/compile-js`, `/api/compile-native`, and `/api/repo-to-png` proxy uploads to the MakeCodeGamesIngest service without exposing its bearer token or Cloudflare Access credentials.
 5. MakeCodeGamesIngest sends a GitHub `repository_dispatch` event when an ingest completes. `.github/workflows/deploy-cloudflare-pages.yml` then rebuilds and redeploys the static snapshot.
 
@@ -90,8 +90,8 @@ Required GitHub repository secrets:
 | Secret | Purpose |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Pages edit permission |
-| `SUPABASE_SERVICE_ROLE_KEY` | Static export and click writes |
-| `SUPABASE_ANON_KEY` | Public browser Supabase key embedded at build time |
+| `SUPABASE_SERVICE_ROLE_KEY` | Legacy `service_role` JWT or new `sb_secret_...` key for static export and click writes |
+| `SUPABASE_ANON_KEY` | Legacy `anon` JWT or new `sb_publishable_...` key embedded at build time |
 | `ALGOLIA_SEARCH_API_KEY` | Algolia **search-only** key embedded at build time |
 | `INGEST_SECRET` | Bearer token forwarded to the ingest service |
 | `CLOUDFLARE_SECRET` | Cloudflare Access client secret for the ingest service |

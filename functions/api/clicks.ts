@@ -20,14 +20,17 @@ export async function onRequestPost(context: PagesContext) {
   }
 
   try {
+    const headers: Record<string, string> = {
+      apikey: serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    };
+    // Supabase's sb_* secret keys are not JWTs and must only be sent in apikey.
+    if (!serviceKey.startsWith("sb_")) headers.Authorization = `Bearer ${serviceKey}`;
+
     const response = await fetch(`${base}/rest/v1/game_clicks`, {
       method: "POST",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
+      headers,
       body: JSON.stringify({ game_id: gameId }),
     });
     if (!response.ok) {
