@@ -40,13 +40,28 @@ This project is not developed, affiliated with, or endorsed by Microsoft, the ow
 
 ## Scripts
 
-- `pnpm dev` – start the development server
-- `pnpm build` – build for production
-- `pnpm start` – run the production build
+- `pnpm dev` – start the Next.js development server
+- `pnpm export-data` – regenerate `public/data/games.json` from Supabase
+- `pnpm build` – export the static site into `out/` (runs `export-data` first)
+- `pnpm start` – serve `out/` plus the Cloudflare Pages Functions locally with Wrangler
 - `pnpm lint` – run ESLint
 - `pnpm test` – run the test suite with Vitest
 
 The `scripts/` directory also contains one-off maintenance scripts (e.g. `setup-algolia.ts`). The recurring forum ingest lives in the separate [MakeCodeGamesIngest](https://github.com/Kikketer/MakeCodeGamesIngest) server (`INGEST_URL`).
+
+## Architecture
+
+The production site is a static Next.js export hosted on Cloudflare Pages:
+
+1. `scripts/export-static-data.ts` snapshots public game, topic, jam, and score data from Supabase into `public/data/games.json`.
+2. `next build` with `output: "export"` prerenders the static shell and data-driven index pages into `out/`.
+3. Game search runs in the browser against Algolia using a search-only public key, then hydrates results from the static snapshot. If Algolia is unavailable it falls back to local title/topic search.
+4. The small dynamic API surface lives in `functions/` as Cloudflare Pages Functions:
+   - `POST /api/clicks` writes click events to Supabase using the Supabase secret key held by Cloudflare.
+   - `POST /api/compile`, `/api/compile-js`, `/api/compile-native`, and `/api/repo-to-png` proxy uploads to the MakeCodeGamesIngest service without exposing its bearer token or Cloudflare Access credentials.
+5. MakeCodeGamesIngest sends a GitHub `repository_dispatch` event when an ingest completes. `.github/workflows/deploy-cloudflare-pages.yml` then rebuilds and redeploys the static snapshot.
+
+Static assets on Cloudflare Pages are unlimited; only the small Pages Functions API uses Workers request quotas.
 
 ## Contributing
 
@@ -57,7 +72,36 @@ Issues and pull requests are welcome. Before opening a PR:
 
 ## Deploying
 
-This app is built to deploy on [Vercel](https://vercel.com), but any host that supports Next.js should work. Make sure the environment variables listed in `.env.local.example` are configured for the deployment target, and that CI has access to a `SUPABASE_PROJECT_ID` variable and the Supabase secrets needed to apply migrations (see `.github/workflows/apply-schema.yml`).
+Deployments run from `.github/workflows/deploy-cloudflare-pages.yml` on pushes to `main`, manual dispatch, or the `games-ingested` repository dispatch sent by MakeCodeGamesIngest. The workflow creates the `makecodegames` Pages project if needed, uploads runtime secrets with Wrangler, builds `out/`, and runs `wrangler pages deploy`.
+
+Required GitHub repository variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL used by the build snapshot and click function |
+| `ALGOLIA_APP_ID` | Public Algolia application ID |
+| `TURNSTILE_SITE_KEY` | Public Turnstile widget key |
+| `INGEST_URL` | MakeCodeGamesIngest service URL |
+| `CLOUDFLARE_CLIENT` | Cloudflare Access client ID for the ingest service |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+
+Required GitHub repository secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Pages edit permission |
+| `SUPABASE_SERVICE_ROLE_KEY` | Legacy `service_role` JWT or new `sb_secret_...` key for static export and click writes |
+| `SUPABASE_ANON_KEY` | Legacy `anon` JWT or new `sb_publishable_...` key embedded at build time |
+| `ALGOLIA_SEARCH_API_KEY` | Algolia **search-only** key embedded at build time |
+| `INGEST_SECRET` | Bearer token forwarded to the ingest service |
+| `CLOUDFLARE_SECRET` | Cloudflare Access client secret for the ingest service |
+| `TURNSTILE_SECRET_KEY` | Turnstile verification secret used by Pages Functions |
+
+The existing schema workflow also needs its Supabase migration secrets and `SUPABASE_PROJECT_ID` variable (see `.github/workflows/apply-schema.yml`).
+
+### Custom domain / DNS
+
+To host the apex `makecode.games` on Cloudflare Pages, the `makecode.games` DNS zone must use Cloudflare nameservers; then add both `makecode.games` and `www.makecode.games` as custom domains on the Pages project. If the apex stays on Porkbun nameservers, only a subdomain such as `www.makecode.games` can be delegated cleanly.
 
 ## License
 

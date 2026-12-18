@@ -6,8 +6,8 @@ on:
     - cron: "0 9 * * 1"
   workflow_dispatch:
     inputs:
-      vercel_url:
-        description: "Vercel URL to hit (defaults to INGEST_URL repo variable). Use a preview deployment URL when testing a branch."
+      ingest_url:
+        description: "Ingest service URL to hit (defaults to INGEST_URL repo variable)."
         required: false
         default: ""
       extension:
@@ -25,15 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Start extension documentation workflow
-        # This starts the Vercel Workflow and gets an immediate ack.
-        # The workflow fans out one child per extension, each creating a
-        # branch + PR with auto-generated documentation. Watch progress in
-        # the Vercel dashboard (Observability > Workflows).
-        #
-        # To test on a branch: deploy the branch as a Vercel preview, then
-        # trigger this workflow with the preview URL in the vercel_url input.
+        # This starts the ingest-box documentation run and gets an immediate ack.
+        # The pipeline fans out one child per extension, each creating a branch
+        # and PR with auto-generated documentation.
         env:
-          VERCEL_URL: ${{ inputs.vercel_url || vars.INGEST_URL }}
+          INGEST_URL: ${{ inputs.ingest_url || vars.INGEST_URL }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           CF_ACCESS_CLIENT_ID: ${{ vars.CLOUDFLARE_CLIENT }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_SECRET }}
@@ -46,19 +42,19 @@ jobs:
           fi
           if [ -n "$EXTENSION" ]; then
             echo "Documenting single extension: $EXTENSION"
-            curl -sS --fail-with-body -X GET "${VERCEL_URL}/api/extensions/document?extension=${EXTENSION}${FORCE_QUERY}" \
+            curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document?extension=${EXTENSION}${FORCE_QUERY}" \
               -H "Authorization: Bearer ${INGEST_SECRET}" \
               -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
               -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
           else
             echo "Documenting full batch of extensions"
             if [ -n "$FORCE" ]; then
-              curl -sS --fail-with-body -X GET "${VERCEL_URL}/api/extensions/document?force=true" \
+              curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document?force=true" \
                 -H "Authorization: Bearer ${INGEST_SECRET}" \
                 -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
                 -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
             else
-              curl -sS --fail-with-body -X GET "${VERCEL_URL}/api/extensions/document" \
+              curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document" \
                 -H "Authorization: Bearer ${INGEST_SECRET}" \
                 -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
                 -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"

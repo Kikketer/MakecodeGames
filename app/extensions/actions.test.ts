@@ -2,18 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { searchExtensionTools } from "./actions";
 
 const mockSearch = vi.hoisted(() => vi.fn());
-const mockGetAlgoliaSearchClient = vi.hoisted(() =>
+const mockGetBrowserAlgoliaSearchClient = vi.hoisted(() =>
   vi.fn<() => { search: typeof mockSearch } | null>(() => null),
 );
 
-vi.mock("@/lib/algolia", () => ({
-  getAlgoliaSearchClient: mockGetAlgoliaSearchClient,
+vi.mock("@/lib/algolia-browser", () => ({
+  getBrowserAlgoliaSearchClient: mockGetBrowserAlgoliaSearchClient,
   EXTENSION_TOOLS_INDEX: "extension_tools",
 }));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mockGetAlgoliaSearchClient.mockReturnValue(null);
+  mockGetBrowserAlgoliaSearchClient.mockReturnValue(null);
 });
 
 describe("searchExtensionTools", () => {
@@ -21,7 +21,7 @@ describe("searchExtensionTools", () => {
     const result = await searchExtensionTools("   ");
     expect(result.matches).toEqual([]);
     expect(result.note).toBeUndefined();
-    expect(mockGetAlgoliaSearchClient).not.toHaveBeenCalled();
+    expect(mockGetBrowserAlgoliaSearchClient).not.toHaveBeenCalled();
   });
 
   it("falls back to a local text search when Algolia is not configured", async () => {
@@ -34,7 +34,7 @@ describe("searchExtensionTools", () => {
   });
 
   it("uses Algolia and re-attaches real tool fields when configured", async () => {
-    mockGetAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
+    mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
     mockSearch.mockResolvedValue({
       results: [
         {
@@ -76,7 +76,7 @@ describe("searchExtensionTools", () => {
   });
 
   it("returns the no-match note when Algolia returns no hits", async () => {
-    mockGetAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
+    mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
     mockSearch.mockResolvedValue({
       results: [{ hits: [] }],
     });
@@ -88,7 +88,7 @@ describe("searchExtensionTools", () => {
   });
 
   it("drops Algolia hits that do not resolve to a real tool", async () => {
-    mockGetAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
+    mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
     mockSearch.mockResolvedValue({
       results: [
         {
@@ -111,7 +111,7 @@ describe("searchExtensionTools", () => {
   });
 
   it("truncates queries longer than 400 characters before searching", async () => {
-    mockGetAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
+    mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
     mockSearch.mockResolvedValue({
       results: [{ hits: [] }],
     });

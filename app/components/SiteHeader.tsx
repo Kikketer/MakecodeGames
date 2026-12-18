@@ -1,9 +1,8 @@
-import { User } from "@supabase/supabase-js";
 import { AuthButton } from "./AuthButton";
 import { SiteNav } from "./SiteNav";
 import { SearchBox } from "@/app/games/components/SearchBox";
 
-export function SiteHeader({ user }: { user: User | null }) {
+export function SiteHeader() {
   // Intentionally hidden — do not expose this login right now.
   // The sign-in code (AuthButton, signInWithMicrosoft, signOut, /auth/callback) is
   // kept on purpose for future use. Do not remove it. To re-enable, set SHOW_AUTH to true.
@@ -29,7 +28,7 @@ export function SiteHeader({ user }: { user: User | null }) {
         </div>
         <div className="flex items-center gap-3">
           <SearchBox />
-          {SHOW_AUTH && <AuthButton user={user} />}
+          {SHOW_AUTH && <AuthButton />}
         </div>
       </div>
       <SiteNav />

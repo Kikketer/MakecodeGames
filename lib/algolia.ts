@@ -16,10 +16,6 @@ function getClient(apiKeyEnv: string): SearchClient | null {
   }
 }
 
-export function getAlgoliaSearchClient(): SearchClient | null {
-  return getClient("ALGOLIA_SEARCH_API_KEY");
-}
-
 export function getAlgoliaWriteClient(): SearchClient | null {
   return getClient("ALGOLIA_WRITE_API_KEY");
 }

@@ -1,8 +1,6 @@
-"use server";
-
 import { extensions, getTool } from "@/content/extensions";
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions";
-import { getAlgoliaSearchClient, EXTENSION_TOOLS_INDEX } from "@/lib/algolia";
+import { getBrowserAlgoliaSearchClient, EXTENSION_TOOLS_INDEX } from "@/lib/algolia-browser";
 
 const MAX_QUERY_LENGTH = 400;
 const NO_MATCH_NOTE =
@@ -92,7 +90,7 @@ export async function searchExtensionTools(
   }
   const cappedQuery = trimmed.slice(0, MAX_QUERY_LENGTH);
 
-  const client = getAlgoliaSearchClient();
+  const client = getBrowserAlgoliaSearchClient();
   if (client) {
     try {
       const { results } = (await client.search({

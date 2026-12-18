@@ -15,7 +15,7 @@ export function AllGamesPagination({
   if (pageCount <= 1) return null;
 
   const basePath = `/games/all/${letter}`;
-  const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}?page=${n}`);
+  const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
 
   const hasPrev = page > 1;
   const hasNext = page < pageCount;

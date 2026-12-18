@@ -1,6 +1,6 @@
 "use client";
 
-import { GameWithStats } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
 
 function LikedIndicator({ likes }: { likes: number }) {
   return (

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
-import { withWorkflow } from "workflow/next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  output: "export",
+};
 
-export default withWorkflow(nextConfig);
+export default nextConfig;

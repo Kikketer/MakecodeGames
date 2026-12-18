@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { GameWithStats } from "@/app/games/actions";
-import { recordClick } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
+import { recordClick } from "@/lib/game-client-data";
 import { LikeControl } from "./LikeControl";
 import { PlayControl } from "./PlayControl";
 import { PostedAtTooltip } from "./PostedAt";

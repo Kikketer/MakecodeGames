@@ -1,4 +1,4 @@
-import { GameWithStats } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
 import { GameCard } from "./GameCard";
 
 export function GameRow({ title, games }: { title: string; games: GameWithStats[] }) {

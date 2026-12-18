@@ -1,4 +1,4 @@
-import { GameWithStats } from "@/app/games/actions";
+import type { GameWithStats } from "@/app/games/types";
 import { GameJamCard } from "./GameJamCard";
 
 export function GameJamList({ games }: { games: GameWithStats[] }) {

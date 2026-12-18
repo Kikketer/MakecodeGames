@@ -57,7 +57,7 @@ export function JamSelector({ jams, activeJam }: { jams: Jam[]; activeJam?: stri
               {others.map((jam) => (
                 <li key={jam.id}>
                   <Link
-                    href={`/games?category=game-jams&jam=${jam.id}`}
+                    href={`/games/jams/${encodeURIComponent(jam.id)}`}
                     onClick={() => setOpen(false)}
                     className="block truncate px-3 py-2 font-sans text-sm font-bold text-makecode-black hover:bg-makecode-cyan"
                     title={jam.title}

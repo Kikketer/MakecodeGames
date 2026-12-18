@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { SearchBox } from "./SearchBox";
-import type { GameWithStats, ForumTopic, SearchGamesAndTopicsResult } from "@/app/games/actions";
+import type { GameWithStats, ForumTopic, SearchGamesAndTopicsResult } from "@/app/games/types";
 
 const mockSearchGamesAndTopics = vi.hoisted(() => vi.fn());
 const mockRecordClick = vi.hoisted(() => vi.fn());
 const mockPush = vi.hoisted(() => vi.fn());
 const mockWindowOpen = vi.hoisted(() => vi.fn());
 
-vi.mock("@/app/games/actions", () => ({
-  searchGamesAndTopics: mockSearchGamesAndTopics,
+vi.mock("@/lib/game-client-data", () => ({
+  searchGamesAndTopicsClient: mockSearchGamesAndTopics,
   recordClick: mockRecordClick,
 }));
 

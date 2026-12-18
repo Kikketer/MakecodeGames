@@ -1,13 +1,10 @@
-import Tv from "./tv";
+import { Suspense } from "react";
+import ArcadePageClient from "./arcade-page-client";
 
-interface Props {
-  searchParams: Promise<{ duration?: string; game?: string }>;
-}
-
-export default async function ArcadePage({ searchParams }: Props) {
-  const params = await searchParams;
-  const duration = Math.max(1, parseInt(params.duration ?? "60", 10) || 60);
-  const gameName = params.game ?? "";
-
-  return <Tv duration={duration} gameName={gameName} />;
+export default function ArcadePage() {
+  return (
+    <Suspense>
+      <ArcadePageClient />
+    </Suspense>
+  );
 }
