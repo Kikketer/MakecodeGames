@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ForumTopic, StaticGame, StaticGameData } from "@/app/games/types";
+import { createSupabaseApiKeyFetch } from "@/lib/supabase-api-key-fetch";
 
 const PAGE_SIZE = 1000;
 
@@ -134,6 +135,7 @@ async function exportData(): Promise<StaticGameData> {
 
   const client = createClient(supabaseUrl, supabaseKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: createSupabaseApiKeyFetch(supabaseKey) },
   });
 
   const [scoreRows, postRows, jamRows, excludedRows, jamCookedRows] = await Promise.all([
