@@ -30,12 +30,12 @@ jobs:
         # Candidate state, validation reports, quality reports, and errors are
         # stored in Supabase rather than this short-lived Actions job.
         env:
-          FULL: ${{ inputs.full == true && 'true' || '' }}
-          EVALUATE: ${{ inputs.evaluate == false && 'false' || '' }}
+          FULL: ${{ inputs.full }}
+          EVALUATE: ${{ inputs.evaluate }}
           EXTENSION: ${{ inputs.extension }}
         run: |
           QUERY=""
-          if [ -n "$FULL" ]; then
+          if [ "$FULL" = "true" ]; then
             QUERY="full=true"
           fi
           if [ "$EVALUATE" = "false" ]; then
