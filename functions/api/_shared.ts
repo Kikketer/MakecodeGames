@@ -6,6 +6,10 @@ export type PagesEnv = {
   TURNSTILE_SECRET_KEY?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  CLICK_IP_LIMIT?: string;
+  CLICK_GLOBAL_LIMIT?: string;
+  CLICK_WINDOW_SECONDS?: string;
+  CLICK_SHUTDOWN_SECONDS?: string;
 };
 
 export type PagesContext = {
