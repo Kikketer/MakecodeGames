@@ -81,6 +81,33 @@ describe("SearchBox", () => {
     expect(mockSearchGamesAndTopics).toHaveBeenLastCalledWith("space", 4);
   });
 
+  it("opens the dropdown with a loading indicator as soon as typing starts", async () => {
+    mockSearchGamesAndTopics.mockResolvedValue(makeResult([]));
+    render(<SearchBox />);
+    const input = screen.getByRole("searchbox");
+
+    fireEvent.change(input, { target: { value: "s" } });
+
+    expect(screen.getByRole("status").textContent).toContain("Searching");
+    expect(mockSearchGamesAndTopics).not.toHaveBeenCalled();
+  });
+
+  it("replaces stale dropdown results with the loading indicator while typing", async () => {
+    const game = makeGame("Space Game", "g1");
+    mockSearchGamesAndTopics.mockResolvedValue(makeResult([game]));
+    render(<SearchBox />);
+    const input = screen.getByRole("searchbox");
+
+    fireEvent.change(input, { target: { value: "space" } });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await screen.findByText("Space Game");
+
+    fireEvent.change(input, { target: { value: "space invaders" } });
+
+    expect(screen.getByRole("status").textContent).toContain("Searching");
+    expect(screen.queryByText("Space Game")).toBeNull();
+  });
+
   it("shows up to 4 dropdown games", async () => {
     mockSearchGamesAndTopics.mockResolvedValue(
       makeResult([
