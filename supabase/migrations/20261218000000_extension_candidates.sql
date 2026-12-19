@@ -75,6 +75,11 @@ create table if not exists extension_discovery_topics (
   last_scanned_at timestamptz not null default now()
 );
 
+create index if not exists extension_candidates_status_last_seen_idx
+  on extension_candidates (status, last_seen_at desc);
+create index if not exists extension_candidate_sources_forum_post_idx
+  on extension_candidate_sources (forum_topic_id, forum_post_id);
+
 -- Documentation lifecycle reconciliation fields. last_commit_sha remains for
 -- compatibility with existing rows, but new code treats pending_commit_sha as
 -- the PR-pending extension SHA and documented_commit_sha as the merged SHA.
@@ -103,6 +108,16 @@ values
   ('CrzLe0723', 'RetroFx', 'crzle0723', 'retrofx', 'approved', '{"seeded": true}'::jsonb),
   ('robo-technical-group', 'pxt-arcade-vector-math', 'robo-technical-group', 'pxt-arcade-vector-math', 'approved', '{"seeded": true}'::jsonb)
 on conflict (owner_key, repo_key) do nothing;
+
+insert into extension_candidate_sources (candidate_id, source_type, source_key, source_url)
+select
+  id,
+  'seed',
+  'initial-inventory',
+  'https://github.com/' || owner || '/' || repo
+from extension_candidates
+where validation_report ->> 'seeded' = 'true'
+on conflict do nothing;
 
 -- Seed the authors of the curated inventory with a positive but not perfect
 -- reputation. New authors start neutral and must earn reputation through

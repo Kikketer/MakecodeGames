@@ -16,6 +16,10 @@ on:
         required: false
         type: boolean
         default: true
+      extension:
+        description: "Optional single extension to add manually (owner/repo)."
+        required: false
+        default: ""
 
 jobs:
   discover:
@@ -28,6 +32,7 @@ jobs:
         env:
           FULL: ${{ inputs.full == true && 'true' || '' }}
           EVALUATE: ${{ inputs.evaluate == false && 'false' || '' }}
+          EXTENSION: ${{ inputs.extension }}
         run: |
           QUERY=""
           if [ -n "$FULL" ]; then
@@ -36,6 +41,10 @@ jobs:
           if [ "$EVALUATE" = "false" ]; then
             if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
             QUERY="${QUERY}evaluate=false"
+          fi
+          if [ -n "$EXTENSION" ]; then
+            if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
+            QUERY="${QUERY}extension=${EXTENSION}"
           fi
           if [ -n "$QUERY" ]; then QUERY="?${QUERY}"; fi
           curl -sS --fail-with-body -X POST "${{ vars.INGEST_URL }}/api/extensions/discover${QUERY}" \
