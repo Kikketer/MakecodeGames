@@ -53,6 +53,23 @@ create table if not exists extension_candidates (
   constraint extension_candidates_owner_repo_key_unique unique (owner_key, repo_key)
 );
 
+-- One latest quality outcome per evaluated extension. Keeping this small
+-- ledger lets author reputation be recomputed when an extension improves or a
+-- manual override changes its outcome, instead of permanently accumulating a
+-- stale first evaluation.
+create table if not exists extension_author_evaluations (
+  candidate_id uuid primary key references extension_candidates(id) on delete cascade,
+  author_login text not null,
+  author_key text not null,
+  commit_sha text,
+  quality_score numeric(4,2) not null
+    check (quality_score >= 0 and quality_score <= 10),
+  outcome text not null
+    check (outcome in ('approved', 'needs_review', 'rejected')),
+  first_evaluated_at timestamptz not null default now(),
+  last_evaluated_at timestamptz not null default now()
+);
+
 create table if not exists extension_candidate_sources (
   candidate_id uuid not null references extension_candidates(id) on delete cascade,
   source_type text not null
@@ -77,6 +94,8 @@ create table if not exists extension_discovery_topics (
 
 create index if not exists extension_candidates_status_last_seen_idx
   on extension_candidates (status, last_seen_at desc);
+create index if not exists extension_author_evaluations_author_idx
+  on extension_author_evaluations (author_key);
 create index if not exists extension_candidate_sources_forum_post_idx
   on extension_candidate_sources (forum_topic_id, forum_post_id);
 
@@ -138,6 +157,7 @@ values
 on conflict (author_login) do nothing;
 
 alter table if exists extension_author_reputation enable row level security;
+alter table if exists extension_author_evaluations enable row level security;
 alter table if exists extension_candidates enable row level security;
 alter table if exists extension_candidate_sources enable row level security;
 alter table if exists extension_discovery_topics enable row level security;
@@ -149,6 +169,14 @@ begin
     where schemaname = 'public' and tablename = 'extension_author_reputation' and policyname = 'extension_author_reputation_select'
   ) then
     create policy extension_author_reputation_select on public.extension_author_reputation
+      for select to anon, authenticated using (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'extension_author_evaluations' and policyname = 'extension_author_evaluations_select'
+  ) then
+    create policy extension_author_evaluations_select on public.extension_author_evaluations
       for select to anon, authenticated using (true);
   end if;
 
