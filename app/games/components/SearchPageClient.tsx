@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { GameWithStats } from "@/app/games/types";
-import { loadBrowserGameData, searchGamesAndTopicsClient } from "@/lib/game-client-data";
+import type { SearchGame } from "@/app/games/types";
+import { loadBrowserSearchData, searchGamesAndTopicsClient } from "@/lib/game-client-data";
 import { GameCard } from "./GameCard";
 
 export function SearchPageClient() {
@@ -14,7 +14,7 @@ export function SearchPageClient() {
   const resultKey = `${topicId || "query"}:${query}`;
   const [result, setResult] = useState<{
     key: string;
-    games: GameWithStats[];
+    games: SearchGame[];
     topicTitle: string | null;
   } | null>(null);
 
@@ -23,7 +23,7 @@ export function SearchPageClient() {
 
     const load = async () => {
       if (topicId) {
-        const data = await loadBrowserGameData();
+        const data = await loadBrowserSearchData();
         const topic = data.topics.find((item) => item.forum_topic_id === topicId);
         return {
           topicTitle: topic?.title || `Topic ${topicId}`,

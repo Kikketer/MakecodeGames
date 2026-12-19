@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import type { GameWithStats, ForumTopic } from "@/app/games/types";
+import type { SearchGame, ForumTopic } from "@/app/games/types";
 import { recordClick, searchGamesAndTopicsClient } from "@/lib/game-client-data";
 
 const DEBOUNCE_MS = 250;
@@ -11,7 +11,7 @@ const MAX_TOPIC_RESULTS = 3;
 
 type DropdownItem =
   | { type: "topic"; topic: ForumTopic }
-  | { type: "game"; game: GameWithStats };
+  | { type: "game"; game: SearchGame };
 
 function DropdownThumb({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
@@ -39,7 +39,7 @@ function DropdownThumb({ src, alt }: { src: string; alt: string }) {
 export function SearchBox() {
   const [query, setQuery] = useState("");
   const [topics, setTopics] = useState<ForumTopic[]>([]);
-  const [games, setGames] = useState<GameWithStats[]>([]);
+  const [games, setGames] = useState<SearchGame[]>([]);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -115,7 +115,7 @@ export function SearchBox() {
     setHighlightedIndex(-1);
   }
 
-  function handleGameClick(game: GameWithStats) {
+  function handleGameClick(game: SearchGame) {
     startTransition(() => recordClick(game.id));
     setOpen(false);
     setHighlightedIndex(-1);

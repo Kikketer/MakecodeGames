@@ -41,7 +41,7 @@ This project is not developed, affiliated with, or endorsed by Microsoft, the ow
 ## Scripts
 
 - `pnpm dev` – start the Next.js development server
-- `pnpm export-data` – regenerate `public/data/games.json` from Supabase
+- `pnpm export-data` – regenerate `public/data/games.json` and the compact `public/data/search.json` from Supabase
 - `pnpm build` – export the static site into `out/` (runs `export-data` first)
 - `pnpm start` – serve `out/` plus the Cloudflare Pages Functions locally with Wrangler
 - `pnpm lint` – run ESLint
@@ -53,9 +53,9 @@ The `scripts/` directory also contains one-off maintenance scripts (e.g. `setup-
 
 The production site is a static Next.js export hosted on Cloudflare Pages:
 
-1. `scripts/export-static-data.ts` snapshots public game, topic, jam, and score data from Supabase into `public/data/games.json`.
-2. `next build` with `output: "export"` prerenders the static shell and data-driven index pages into `out/`.
-3. Game search runs in the browser against Algolia using a search-only public key, then hydrates results from the static snapshot. If Algolia is unavailable it falls back to local title/topic search.
+1. `scripts/export-static-data.ts` snapshots public game, topic, jam, and score data from Supabase into `public/data/games.json`, then derives a smaller browser-search snapshot at `public/data/search.json`.
+2. `next build` with `output: "export"` prerenders the static shell and data-driven index pages into `out/` from the full snapshot.
+3. Game search runs in the browser against Algolia using a search-only public key, then hydrates results from the compact search snapshot. If Algolia is unavailable it falls back to local title/topic search.
 4. The small dynamic API surface lives in `functions/` as Cloudflare Pages Functions:
    - `POST /api/clicks` writes click events to Supabase using the Supabase secret key held by Cloudflare.
    - `POST /api/compile`, `/api/compile-js`, `/api/compile-native`, and `/api/repo-to-png` proxy uploads to the MakeCodeGamesIngest service without exposing its bearer token or Cloudflare Access credentials.

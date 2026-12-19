@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { GameWithStats } from "@/app/games/types";
+import type { GameCardData } from "@/app/games/types";
 import { recordClick } from "@/lib/game-client-data";
 import { LikeControl } from "./LikeControl";
 import { PlayControl } from "./PlayControl";
 import { PostedAtTooltip } from "./PostedAt";
 
-export function GameCard({ game }: { game: GameWithStats }) {
+export function GameCard({ game }: { game: GameCardData }) {
   const [failed, setFailed] = useState(false);
   const [, startTransition] = useTransition();
 

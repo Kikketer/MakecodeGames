@@ -1,7 +1,5 @@
 "use client";
 
-import type { GameWithStats } from "@/app/games/types";
-
 function LikedIndicator({ likes }: { likes: number }) {
   return (
     <span
@@ -13,6 +11,6 @@ function LikedIndicator({ likes }: { likes: number }) {
   );
 }
 
-export function LikeControl({ game }: { game: GameWithStats }) {
+export function LikeControl({ game }: { game: { likes: number } }) {
   return <LikedIndicator likes={game.likes} />;
 }

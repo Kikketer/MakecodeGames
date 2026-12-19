@@ -21,6 +21,20 @@ export type GameWithStats = {
   post_cooked: string | null;
 };
 
+export type GameCardData = Pick<
+  GameWithStats,
+  | "id"
+  | "title"
+  | "thumb_url"
+  | "game_url"
+  | "author_username"
+  | "posted_at"
+  | "likes"
+  | "plays"
+  | "forum_url"
+  | "forum_topic_title"
+>;
+
 export type StaticGame = GameWithStats & {
   forum_topic_ids: number[];
   jam_ids: string[];
@@ -29,6 +43,9 @@ export type StaticGame = GameWithStats & {
   trending_score: number;
   sort_date: string;
 };
+
+export type SearchGame = GameCardData &
+  Pick<StaticGame, "first_seen_at" | "forum_topic_ids" | "hot_score">;
 
 export type GameJam = {
   id: string;
@@ -42,6 +59,12 @@ export type StaticGameData = {
   games: StaticGame[];
 };
 
+export type StaticSearchData = {
+  generatedAt: string;
+  topics: ForumTopic[];
+  games: SearchGame[];
+};
+
 export type ForumTopic = {
   forum_topic_id: number;
   title: string;
@@ -52,5 +75,5 @@ export type ForumTopic = {
 
 export type SearchGamesAndTopicsResult = {
   topics: ForumTopic[];
-  games: GameWithStats[];
+  games: SearchGame[];
 };
