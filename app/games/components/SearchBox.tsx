@@ -44,6 +44,7 @@ export function SearchBox() {
   const [pending, setPending] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef(0);
   const [, startTransition] = useTransition();
   const router = useRouter();
 
@@ -60,19 +61,22 @@ export function SearchBox() {
 
   useEffect(() => {
     const trimmed = query.trim();
+    const requestId = ++requestIdRef.current;
     if (!trimmed) return;
 
     const timer = setTimeout(async () => {
-      setPending(true);
       try {
         const { topics: matchedTopics, games: matchedGames } = await searchGamesAndTopicsClient(trimmed, MAX_DROPDOWN_RESULTS);
+        if (requestIdRef.current !== requestId) return;
         setTopics(matchedTopics);
         setGames(matchedGames);
         setHighlightedIndex(-1);
         const hasResults = matchedTopics.length > 0 || matchedGames.length > 0;
         setOpen(hasResults);
       } finally {
-        setPending(false);
+        if (requestIdRef.current === requestId) {
+          setPending(false);
+        }
       }
     }, DEBOUNCE_MS);
 
@@ -93,9 +97,15 @@ export function SearchBox() {
     const value = event.target.value;
     setQuery(value);
     setHighlightedIndex(-1);
-    if (!value.trim()) {
+    if (value.trim()) {
       setTopics([]);
       setGames([]);
+      setPending(true);
+      setOpen(true);
+    } else {
+      setTopics([]);
+      setGames([]);
+      setPending(false);
       setOpen(false);
     }
   }
@@ -111,6 +121,7 @@ export function SearchBox() {
   function handleTopicClick(topic: ForumTopic) {
     router.push(`/games/search?topic=${topic.forum_topic_id}`);
     setQuery("");
+    setPending(false);
     setOpen(false);
     setHighlightedIndex(-1);
   }
@@ -180,7 +191,7 @@ export function SearchBox() {
           name="q"
           value={query}
           onChange={handleChange}
-          onFocus={() => trimmedQuery && items.length > 0 && setOpen(true)}
+          onFocus={() => trimmedQuery && (pending || items.length > 0) && setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search games..."
           aria-label="Search games"
@@ -188,7 +199,7 @@ export function SearchBox() {
         />
         <button
           type="submit"
-          disabled={!trimmedQuery || pending}
+          disabled={!trimmedQuery}
           className="border-2 border-l-0 border-makecode-black bg-makecode-cyan px-3 py-2 font-sans text-sm font-bold text-makecode-black hover:bg-makecode-yellow disabled:opacity-50 sm:px-4"
         >
           Search
@@ -197,52 +208,59 @@ export function SearchBox() {
 
       {open && (
         <div className="absolute right-0 top-full z-10 mt-1 w-72 border-2 border-makecode-black bg-white shadow-[4px_4px_0_#000000]">
-          {items.map((item, index) => (
-            <div key={`${item.type}-${item.type === "topic" ? item.topic.forum_topic_id : item.game.id}`}>
-              {item.type === "topic" ? (
-                <a
-                  href={`/games/search?topic=${item.topic.forum_topic_id}`}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    handleTopicClick(item.topic);
-                  }}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  className={`block px-3 py-2 font-sans text-sm font-bold text-makecode-black hover:bg-makecode-cyan ${
-                    index === highlightedIndex ? "bg-makecode-yellow" : ""
-                  }`}
-                >
-                  <span className="block truncate" title={item.topic.title}>
-                    {item.topic.title}
-                  </span>
-                  <span className="block truncate text-xs font-normal text-makecode-brown">
-                    {item.topic.category_name || "Topic"} · {item.topic.reply_count} replies · {item.topic.view_count} views
-                  </span>
-                </a>
-              ) : (
-                <a
-                  href={item.game.game_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => handleGameClick(item.game)}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  className={`flex items-center gap-3 px-3 py-2 hover:bg-makecode-cyan ${
-                    index === highlightedIndex ? "bg-makecode-yellow" : ""
-                  }`}
-                >
-                  <DropdownThumb src={item.game.thumb_url} alt={item.game.title} />
-                  <span
-                    className="truncate font-sans text-sm font-bold text-makecode-black"
-                    title={item.game.title}
-                  >
-                    {item.game.title}
-                  </span>
-                </a>
-              )}
-              {hasTopics && index === topics.slice(0, MAX_TOPIC_RESULTS).length - 1 && (
-                <hr className="border-makecode-black" />
-              )}
+          {pending ? (
+            <div role="status" className="flex items-center gap-3 px-3 py-3 font-sans text-sm font-bold text-makecode-black">
+              <div className="h-4 w-4 animate-spin border-2 border-makecode-cyan border-t-makecode-yellow" />
+              Searching...
             </div>
-          ))}
+          ) : (
+            items.map((item, index) => (
+              <div key={`${item.type}-${item.type === "topic" ? item.topic.forum_topic_id : item.game.id}`}>
+                {item.type === "topic" ? (
+                  <a
+                    href={`/games/search?topic=${item.topic.forum_topic_id}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleTopicClick(item.topic);
+                    }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    className={`block px-3 py-2 font-sans text-sm font-bold text-makecode-black hover:bg-makecode-cyan ${
+                      index === highlightedIndex ? "bg-makecode-yellow" : ""
+                    }`}
+                  >
+                    <span className="block truncate" title={item.topic.title}>
+                      {item.topic.title}
+                    </span>
+                    <span className="block truncate text-xs font-normal text-makecode-brown">
+                      {item.topic.category_name || "Topic"} · {item.topic.reply_count} replies · {item.topic.view_count} views
+                    </span>
+                  </a>
+                ) : (
+                  <a
+                    href={item.game.game_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleGameClick(item.game)}
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    className={`flex items-center gap-3 px-3 py-2 hover:bg-makecode-cyan ${
+                      index === highlightedIndex ? "bg-makecode-yellow" : ""
+                    }`}
+                  >
+                    <DropdownThumb src={item.game.thumb_url} alt={item.game.title} />
+                    <span
+                      className="truncate font-sans text-sm font-bold text-makecode-black"
+                      title={item.game.title}
+                    >
+                      {item.game.title}
+                    </span>
+                  </a>
+                )}
+                {hasTopics && index === topics.slice(0, MAX_TOPIC_RESULTS).length - 1 && (
+                  <hr className="border-makecode-black" />
+                )}
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>
