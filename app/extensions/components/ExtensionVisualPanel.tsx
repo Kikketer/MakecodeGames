@@ -29,29 +29,39 @@ function GeneratedFallback({
   displayName,
   toolCount,
   blockStrings,
+  compact = false,
 }: {
   displayName: string;
   toolCount: number;
   blockStrings: string[];
+  compact?: boolean;
 }) {
   return (
-    <div className="absolute inset-0 flex flex-col justify-center gap-3 bg-makecode-dark p-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-14 w-14 items-center justify-center border-4 border-makecode-yellow bg-makecode-blue font-sans text-xl font-black text-makecode-yellow shadow-[3px_3px_0_#000000]">
+    <div className={`absolute inset-0 flex flex-col justify-center bg-makecode-dark ${compact ? "gap-3 p-6 sm:gap-2 sm:p-3" : "gap-3 p-6"}`}>
+      <div className={`flex items-center ${compact ? "justify-center" : "gap-3"}`}>
+        <div
+          className={`flex items-center justify-center border-makecode-yellow bg-makecode-blue font-sans font-black text-makecode-yellow shadow-[3px_3px_0_#000000] ${
+            compact ? "h-14 w-14 border-4 text-xl sm:h-9 sm:w-9 sm:border-2 sm:text-sm" : "h-14 w-14 border-4 text-xl"
+          }`}
+        >
           {initials(displayName)}
         </div>
-        <div>
-          <p className="font-sans text-lg font-black text-makecode-yellow">{displayName}</p>
-          <p className="font-sans text-sm font-bold text-white">{toolCount} documented {toolCount === 1 ? "tool" : "tools"}</p>
-        </div>
+        {!compact && (
+          <div>
+            <p className="font-sans text-lg font-black text-makecode-yellow">{displayName}</p>
+            <p className="font-sans text-sm font-bold text-white">{toolCount} documented {toolCount === 1 ? "tool" : "tools"}</p>
+          </div>
+        )}
       </div>
       {FALLBACK_BARS.map((barClass, index) => (
         <div
           key={barClass}
-          className={`flex h-10 items-center overflow-hidden rounded-lg border-4 border-makecode-white shadow-[4px_4px_0_#000000] ${barClass}`}
+          className={`flex items-center overflow-hidden rounded-lg border-makecode-white shadow-[4px_4px_0_#000000] ${
+            compact ? "h-10 border-4 sm:h-6 sm:border-2" : "h-10 border-4"
+          } ${barClass}`}
         >
           {blockStrings[index] && (
-            <span className="truncate px-3 font-sans text-sm font-black text-white">{blockStrings[index]}</span>
+            <span className={`truncate px-3 font-sans font-black text-white ${compact ? "text-sm sm:text-[10px]" : "text-sm"}`}>{blockStrings[index]}</span>
           )}
         </div>
       ))}
@@ -66,6 +76,7 @@ export function ExtensionVisualPanel({
   priority = false,
   framed = true,
   blockStrings = [],
+  compact = false,
 }: {
   visual?: ExtensionVisual;
   displayName: string;
@@ -73,6 +84,7 @@ export function ExtensionVisualPanel({
   priority?: boolean;
   framed?: boolean;
   blockStrings?: string[];
+  compact?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = visual && !failed;
@@ -88,7 +100,7 @@ export function ExtensionVisualPanel({
           onError={() => setFailed(true)}
         />
       ) : (
-        <GeneratedFallback displayName={displayName} toolCount={toolCount} blockStrings={blockStrings} />
+        <GeneratedFallback displayName={displayName} toolCount={toolCount} blockStrings={blockStrings} compact={compact} />
       )}
       <span className="absolute right-2 top-2 border-2 border-makecode-black bg-makecode-yellow px-2 py-0.5 font-sans text-xs font-black uppercase text-makecode-black">
         {showImage ? KIND_LABELS[visual.kind] : "blocks"}
