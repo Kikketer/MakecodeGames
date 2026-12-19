@@ -1,0 +1,69 @@
+name: Daily extension discovery
+
+on:
+  schedule:
+    # Runs after the early game ingest so freshly crawled forum activity is available.
+    - cron: "11 7 * * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Scan deeper forum and repository history instead of only new posts."
+        required: false
+        type: boolean
+        default: false
+      evaluate:
+        description: "Evaluate newly discovered or updated candidates after discovery."
+        required: false
+        type: boolean
+        default: true
+      extension:
+        description: "Optional single extension to add manually (owner/repo)."
+        required: false
+        default: ""
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Discover and evaluate extension candidates
+        # Starts the ingest-box candidate pipeline and gets an immediate ack.
+        # Candidate state, validation reports, quality reports, and errors are
+        # stored in Supabase rather than this short-lived Actions job.
+        env:
+          FULL: ${{ inputs.full }}
+          EVALUATE: ${{ inputs.evaluate }}
+          EXTENSION: ${{ inputs.extension }}
+        run: |
+          QUERY=""
+          if [ "$FULL" = "true" ]; then
+            QUERY="full=true"
+          fi
+          if [ "$EVALUATE" = "false" ]; then
+            if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
+            QUERY="${QUERY}evaluate=false"
+          fi
+          if [ -n "$EXTENSION" ]; then
+            if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
+            QUERY="${QUERY}extension=${EXTENSION}"
+          fi
+          if [ -n "$QUERY" ]; then QUERY="?${QUERY}"; fi
+          curl -sS --fail-with-body -X POST "${{ vars.INGEST_URL }}/api/extensions/discover${QUERY}" \
+            -H "Authorization: Bearer ${{ secrets.INGEST_SECRET }}" \
+            -H "CF-Access-Client-Id: ${{ vars.CLOUDFLARE_CLIENT }}" \
+            -H "CF-Access-Client-Secret: ${{ secrets.CLOUDFLARE_SECRET }}"
+
+      - name: Email on failure
+        if: failure()
+        env:
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ vars.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf 'From: MakecodeGames CI <%s>\nTo: %s\nSubject: daily-extension-discovery failed on %s\n\nThe daily-extension-discovery workflow failed.\n\nRun: %s\n\nA curl error 530 / error code 1033 means the Cloudflare tunnel to the ingest box is down (box off/asleep or cloudflared not running).\n' \
+            "$SMTP_USERNAME" "$NOTIFY_EMAIL" "${{ github.repository }}" "$RUN_URL" > "$RUNNER_TEMP/mail.txt"
+          curl -sS --fail-with-body "smtps://smtp.gmail.com:465" \
+            --user "${SMTP_USERNAME}:${SMTP_PASSWORD}" \
+            --mail-from "$SMTP_USERNAME" \
+            --mail-rcpt "$NOTIFY_EMAIL" \
+            --upload-file "$RUNNER_TEMP/mail.txt"
