@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      visual_only:
+        description: "Backfill only hero visuals for existing extension docs, without Gemini or tool documentation changes."
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   document-extensions:
@@ -26,8 +31,7 @@ jobs:
     steps:
       - name: Start extension documentation workflow
         # This starts the ingest-box documentation run and gets an immediate ack.
-        # The pipeline fans out one child per extension, each creating a branch
-        # and PR with auto-generated documentation.
+        # The pipeline creates one branch and PR per extension.
         env:
           INGEST_URL: ${{ inputs.ingest_url || vars.INGEST_URL }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
@@ -35,28 +39,40 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_SECRET }}
           EXTENSION: ${{ inputs.extension }}
           FORCE: ${{ inputs.force == true && 'true' || '' }}
+          VISUAL_ONLY: ${{ inputs.visual_only == true && 'true' || '' }}
         run: |
-          FORCE_QUERY=""
-          if [ -n "$FORCE" ]; then
-            FORCE_QUERY="&force=true"
-          fi
+          QUERY=""
+          add_query() {
+            if [ -n "$QUERY" ]; then
+              QUERY="${QUERY}&"
+            fi
+            QUERY="${QUERY}$1"
+          }
+
           if [ -n "$EXTENSION" ]; then
+            add_query "extension=${EXTENSION}"
+          fi
+          if [ -z "$VISUAL_ONLY" ] && [ -n "$FORCE" ]; then
+            add_query "force=true"
+          fi
+
+          URL="${INGEST_URL}/api/extensions/document"
+          if [ -n "$VISUAL_ONLY" ]; then
+            URL="${INGEST_URL}/api/extensions/visuals/backfill"
+          fi
+          if [ -n "$QUERY" ]; then
+            URL="${URL}?${QUERY}"
+          fi
+
+          if [ -n "$VISUAL_ONLY" ]; then
+            echo "Starting visual-only extension backfill"
+          elif [ -n "$EXTENSION" ]; then
             echo "Documenting single extension: $EXTENSION"
-            curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document?extension=${EXTENSION}${FORCE_QUERY}" \
-              -H "Authorization: Bearer ${INGEST_SECRET}" \
-              -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
-              -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
           else
             echo "Documenting full batch of extensions"
-            if [ -n "$FORCE" ]; then
-              curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document?force=true" \
-                -H "Authorization: Bearer ${INGEST_SECRET}" \
-                -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
-                -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
-            else
-              curl -sS --fail-with-body -X POST "${INGEST_URL}/api/extensions/document" \
-                -H "Authorization: Bearer ${INGEST_SECRET}" \
-                -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
-                -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
-            fi
           fi
+
+          curl -sS --fail-with-body -X POST "$URL" \
+            -H "Authorization: Bearer ${INGEST_SECRET}" \
+            -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+            -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
