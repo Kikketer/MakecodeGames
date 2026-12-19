@@ -25,4 +25,6 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push
+        # Supabase CLI v3 targets the local stack by default; CI must opt into
+        # the linked hosted project and answer the non-interactive confirmation.
+        run: supabase db push --remote --yes
