@@ -57,9 +57,10 @@ The production site is a static Next.js export hosted on Cloudflare Pages:
 2. `next build` with `output: "export"` prerenders the static shell and data-driven index pages into `out/` from the full snapshot.
 3. Game search runs in the browser against Algolia using a search-only public key, then hydrates results from the compact search snapshot. If Algolia is unavailable it falls back to local title/topic search.
 4. The small dynamic API surface lives in `functions/` as Cloudflare Pages Functions:
-   - `POST /api/clicks` writes click events to Supabase using the Supabase secret key held by Cloudflare.
+   - `POST /api/clicks` writes click events to Supabase using the Supabase secret key held by Cloudflare. A fixed-window edge limiter caps repeat clicks from one client IP, while a guarded Supabase RPC caps global click writes. Tripping the global limit temporarily disables click writes and records an alert; game playback is unaffected.
    - `POST /api/compile`, `/api/compile-js`, `/api/compile-native`, and `/api/repo-to-png` proxy uploads to the MakeCodeGamesIngest service without exposing its bearer token or Cloudflare Access credentials.
-5. MakeCodeGamesIngest sends a GitHub `repository_dispatch` event when an ingest completes. `.github/workflows/deploy-cloudflare-pages.yml` then rebuilds and redeploys the static snapshot.
+5. `.github/workflows/click-abuse-alerts.yml` checks for unnotified click-guard alerts every five minutes and emails them through the existing Gmail SMTP configuration.
+6. MakeCodeGamesIngest sends a GitHub `repository_dispatch` event when an ingest completes. `.github/workflows/deploy-cloudflare-pages.yml` then rebuilds and redeploys the static snapshot.
 
 Static assets on Cloudflare Pages are unlimited; only the small Pages Functions API uses Workers request quotas.
 
@@ -96,8 +97,14 @@ Required GitHub repository secrets:
 | `INGEST_SECRET` | Bearer token forwarded to the ingest service |
 | `CLOUDFLARE_SECRET` | Cloudflare Access client secret for the ingest service |
 | `TURNSTILE_SECRET_KEY` | Turnstile verification secret used by Pages Functions |
+| `SMTP_USERNAME` | Gmail/Google Workspace sender used by failure and click-abuse alert email |
+| `SMTP_PASSWORD` | Gmail app password for `SMTP_USERNAME` |
 
-The existing schema workflow also needs its Supabase migration secrets and `SUPABASE_PROJECT_ID` variable (see `.github/workflows/apply-schema.yml`).
+`NOTIFY_EMAIL` is an optional repository variable for the alert recipient; it defaults to `SMTP_USERNAME`.
+
+The existing schema workflow also needs its Supabase migration secrets and `SUPABASE_PROJECT_ID` variable (see `.github/workflows/apply-schema.yml`). The click-abuse email workflow reuses `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and optional `NOTIFY_EMAIL`.
+
+Click-guard defaults are 20 clicks per client IP and 200 total clicks per 10 minutes, with click writes disabled for 6 hours after the global limit trips. They can be tuned with same-named GitHub repository variables or directly on the Cloudflare Pages project: `CLICK_IP_LIMIT`, `CLICK_GLOBAL_LIMIT`, `CLICK_WINDOW_SECONDS`, and `CLICK_SHUTDOWN_SECONDS`. No tuning is required for the protection to work.
 
 ### Custom domain / DNS
 
