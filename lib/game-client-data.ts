@@ -1,8 +1,8 @@
 import type {
   ForumTopic,
+  SearchGame,
   SearchGamesAndTopicsResult,
-  StaticGame,
-  StaticGameData,
+  StaticSearchData,
 } from "@/app/games/types";
 import {
   FORUM_TOPICS_INDEX,
@@ -10,26 +10,45 @@ import {
   getBrowserAlgoliaSearchClient,
 } from "@/lib/algolia-browser";
 
-let gameDataPromise: Promise<StaticGameData> | null = null;
+type BrowserSearchIndex = {
+  data: StaticSearchData;
+  gamesById: Map<string, SearchGame>;
+  visibleTopicIds: Set<number>;
+};
 
-export function loadBrowserGameData(): Promise<StaticGameData> {
-  if (!gameDataPromise) {
-    gameDataPromise = fetch("/data/games.json")
+let searchIndexPromise: Promise<BrowserSearchIndex> | null = null;
+
+function buildSearchIndex(data: StaticSearchData): BrowserSearchIndex {
+  return {
+    data,
+    gamesById: new Map(data.games.map((game) => [game.id, game])),
+    visibleTopicIds: new Set(data.topics.map((topic) => topic.forum_topic_id)),
+  };
+}
+
+function loadBrowserSearchIndex(): Promise<BrowserSearchIndex> {
+  if (!searchIndexPromise) {
+    searchIndexPromise = fetch("/data/search.json")
       .then((response) => {
-        if (!response.ok) throw new Error(`game snapshot returned ${response.status}`);
-        return response.json() as Promise<StaticGameData>;
+        if (!response.ok) throw new Error(`search snapshot returned ${response.status}`);
+        return response.json() as Promise<StaticSearchData>;
       })
+      .then(buildSearchIndex)
       .catch((error) => {
-        gameDataPromise = null;
+        searchIndexPromise = null;
         throw error;
       });
   }
-  return gameDataPromise;
+  return searchIndexPromise;
+}
+
+export async function loadBrowserSearchData(): Promise<StaticSearchData> {
+  return (await loadBrowserSearchIndex()).data;
 }
 
 function localSearch(
   query: string,
-  data: StaticGameData,
+  data: StaticSearchData,
   limit?: number,
 ): SearchGamesAndTopicsResult {
   const lower = query.toLowerCase();
@@ -50,8 +69,8 @@ function localSearch(
 
 /**
  * Searches Algolia directly from the browser, then hydrates game hits from
- * the static snapshot. The hydration step also preserves excluded-author
- * filtering because excluded games are absent from the snapshot.
+ * the compact static search snapshot. The hydration step also preserves
+ * excluded-author filtering because excluded games are absent from the snapshot.
  */
 export async function searchGamesAndTopicsClient(
   query: string,
@@ -60,9 +79,9 @@ export async function searchGamesAndTopicsClient(
   const trimmed = query.trim();
   if (!trimmed) return { topics: [], games: [] };
 
-  const data = await loadBrowserGameData();
+  const index = await loadBrowserSearchIndex();
   const client = getBrowserAlgoliaSearchClient();
-  if (!client) return localSearch(trimmed, data, limit);
+  if (!client) return localSearch(trimmed, index.data, limit);
 
   try {
     const { results } = (await client.search({
@@ -85,7 +104,6 @@ export async function searchGamesAndTopicsClient(
     };
 
     const [topicResult, gameResult] = results;
-    const visibleTopicIds = new Set(data.topics.map((topic) => topic.forum_topic_id));
     const topics: ForumTopic[] = (topicResult?.hits || [])
       .map((hit) => ({
         forum_topic_id: Number(hit.forum_topic_id ?? hit.objectID ?? 0),
@@ -94,17 +112,16 @@ export async function searchGamesAndTopicsClient(
         reply_count: Number(hit.reply_count ?? 0),
         view_count: Number(hit.view_count ?? 0),
       }))
-      .filter((topic) => visibleTopicIds.has(topic.forum_topic_id));
+      .filter((topic) => index.visibleTopicIds.has(topic.forum_topic_id));
 
-    const byId = new Map(data.games.map((game) => [game.id, game]));
     const games = (gameResult?.hits || [])
-      .map((hit) => byId.get(String(hit.objectID)))
-      .filter((game): game is StaticGame => !!game);
+      .map((hit) => index.gamesById.get(String(hit.objectID)))
+      .filter((game): game is SearchGame => !!game);
 
     return { topics, games };
   } catch (error) {
     console.warn("Algolia browser search failed; using the static snapshot", error);
-    return localSearch(trimmed, data, limit);
+    return localSearch(trimmed, index.data, limit);
   }
 }
 

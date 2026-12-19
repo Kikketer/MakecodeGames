@@ -10,8 +10,8 @@ export const EMPTY_STATIC_GAME_DATA: StaticGameData = {
 };
 
 /**
- * Reads the build-time game snapshot. The same JSON is copied into the static
- * export and is also fetched by client components at /data/games.json.
+ * Reads the full build-time game snapshot used to prerender data-driven pages.
+ * Browser search uses the smaller /data/search.json snapshot instead.
  */
 export function loadStaticGameData(): StaticGameData {
   try {

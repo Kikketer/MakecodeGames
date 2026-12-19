@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { SearchBox } from "./SearchBox";
-import type { GameWithStats, ForumTopic, SearchGamesAndTopicsResult } from "@/app/games/types";
+import type { SearchGame, ForumTopic, SearchGamesAndTopicsResult } from "@/app/games/types";
 
 const mockSearchGamesAndTopics = vi.hoisted(() => vi.fn());
 const mockRecordClick = vi.hoisted(() => vi.fn());
@@ -17,14 +17,14 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-function makeGame(title: string, id: string): GameWithStats {
+function makeGame(title: string, id: string): SearchGame {
   return {
     id,
     title,
     thumb_url: "https://cdn.makecode.com/t.png",
     game_url: "https://example.com/game",
     first_seen_at: "2026-08-01T00:00:00Z",
-  } as unknown as GameWithStats;
+  } as unknown as SearchGame;
 }
 
 function makeTopic(title: string, id: number): ForumTopic {
@@ -37,7 +37,7 @@ function makeTopic(title: string, id: number): ForumTopic {
   };
 }
 
-function makeResult(games: GameWithStats[], topics: ForumTopic[] = []): SearchGamesAndTopicsResult {
+function makeResult(games: SearchGame[], topics: ForumTopic[] = []): SearchGamesAndTopicsResult {
   return { topics, games };
 }
 

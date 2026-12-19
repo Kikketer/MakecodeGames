@@ -3,6 +3,7 @@ import { join } from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ForumTopic, StaticGame, StaticGameData } from "@/app/games/types";
 import { createSupabaseApiKeyFetch } from "@/lib/supabase-api-key-fetch";
+import { buildSearchData } from "@/lib/search-snapshot";
 
 const PAGE_SIZE = 1000;
 
@@ -232,11 +233,14 @@ async function main() {
   const outputDir = join(process.cwd(), "public", "data");
   mkdirSync(outputDir, { recursive: true });
   const outputPath = join(outputDir, "games.json");
+  const searchOutputPath = join(outputDir, "search.json");
   const requireData = process.env.REQUIRE_STATIC_DATA === "true";
 
   try {
     const data = await exportData();
+    const searchData = buildSearchData(data);
     writeFileSync(outputPath, JSON.stringify(data));
+    writeFileSync(searchOutputPath, JSON.stringify(searchData));
     console.log(
       `[export-static-data] wrote ${data.games.length} games, ${data.jams.length} jams, ${data.topics.length} topics`,
     );
@@ -244,6 +248,7 @@ async function main() {
     if (requireData) throw error;
     const empty: StaticGameData = { generatedAt: "", jams: [], topics: [], games: [] };
     writeFileSync(outputPath, JSON.stringify(empty));
+    writeFileSync(searchOutputPath, JSON.stringify(buildSearchData(empty)));
     console.warn(
       `[export-static-data] ${error instanceof Error ? error.message : String(error)}; wrote an empty development snapshot`,
     );
