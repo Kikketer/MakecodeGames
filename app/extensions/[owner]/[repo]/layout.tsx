@@ -30,8 +30,10 @@ export default async function ExtensionLayout({
         <p className="font-sans text-white">{extension.description}</p>
       </div>
       <div className="flex flex-1 flex-col gap-6 md:flex-row md:items-start">
-        <ExtensionSidebar owner={owner} repo={repo} tools={sortedTools(extension)} />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="order-2 md:order-1 md:w-64 md:shrink-0">
+          <ExtensionSidebar owner={owner} repo={repo} tools={sortedTools(extension)} />
+        </div>
+        <div className="order-1 flex flex-1 flex-col md:order-2">{children}</div>
       </div>
     </main>
   );
