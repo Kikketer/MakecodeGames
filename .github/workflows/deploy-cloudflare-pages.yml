@@ -93,6 +93,10 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CLICK_IP_LIMIT: ${{ vars.CLICK_IP_LIMIT }}
+          CLICK_GLOBAL_LIMIT: ${{ vars.CLICK_GLOBAL_LIMIT }}
+          CLICK_WINDOW_SECONDS: ${{ vars.CLICK_WINDOW_SECONDS }}
+          CLICK_SHUTDOWN_SECONDS: ${{ vars.CLICK_SHUTDOWN_SECONDS }}
         run: |
           for value in INGEST_URL INGEST_SECRET CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET TURNSTILE_SECRET_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
             if [ -z "${!value}" ]; then
@@ -111,6 +115,12 @@ jobs:
           put_secret TURNSTILE_SECRET_KEY "$TURNSTILE_SECRET_KEY"
           put_secret SUPABASE_URL "$SUPABASE_URL"
           put_secret SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
+
+          for value in CLICK_IP_LIMIT CLICK_GLOBAL_LIMIT CLICK_WINDOW_SECONDS CLICK_SHUTDOWN_SECONDS; do
+            if [ -n "${!value}" ]; then
+              put_secret "$value" "${!value}"
+            fi
+          done
 
       - name: Deploy to Cloudflare Pages
         env:
