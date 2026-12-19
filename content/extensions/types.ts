@@ -27,11 +27,21 @@ export interface ExtensionTool {
   example: string;
 }
 
+export interface ExtensionVisual {
+  kind: "forum-image" | "makecode-demo" | "readme-image" | "block-collage";
+  /** External image URL or local public asset path such as `/extensions/owner/repo/artwork/hero.svg`. */
+  url: string;
+  alt: string;
+  /** Link to the forum post, README, demo, or other evidence this visual came from. */
+  sourceUrl?: string;
+}
+
 export interface ExtensionDoc {
   owner: string;
   repo: string;
   displayName: string;
   packageSlug: string;
   description: string;
+  visual?: ExtensionVisual;
   tools: ExtensionTool[];
 }
