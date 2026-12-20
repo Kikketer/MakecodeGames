@@ -103,7 +103,8 @@ export function ToolDoc({
       <section className="flex flex-col gap-2">
         <h2 className="font-sans text-xl font-bold text-makecode-yellow">Add the extension</h2>
         <p className="font-sans text-white">
-          Add <code className="font-mono text-makecode-cyan">{packageSlug}</code> to your project, or open:{" "}
+          Copy this string and place that in the extensions search box to install:{" "}
+          <code className="font-mono text-makecode-cyan">{packageSlug}</code>. Or open:{" "}
           <a
             href={`https://arcade.makecode.com/#import:${packageSlug}`}
             target="_blank"
