@@ -19,11 +19,6 @@ on:
         required: false
         type: boolean
         default: false
-      visual_only:
-        description: "Backfill only hero visuals for existing extension docs, without Gemini or tool documentation changes."
-        required: false
-        type: boolean
-        default: false
 
 jobs:
   document-extensions:
@@ -39,7 +34,6 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_SECRET }}
           EXTENSION: ${{ inputs.extension }}
           FORCE: ${{ inputs.force == true && 'true' || '' }}
-          VISUAL_ONLY: ${{ inputs.visual_only == true && 'true' || '' }}
         run: |
           QUERY=""
           add_query() {
@@ -52,21 +46,16 @@ jobs:
           if [ -n "$EXTENSION" ]; then
             add_query "extension=${EXTENSION}"
           fi
-          if [ -z "$VISUAL_ONLY" ] && [ -n "$FORCE" ]; then
+          if [ -n "$FORCE" ]; then
             add_query "force=true"
           fi
 
           URL="${INGEST_URL}/api/extensions/document"
-          if [ -n "$VISUAL_ONLY" ]; then
-            URL="${INGEST_URL}/api/extensions/visuals/backfill"
-          fi
           if [ -n "$QUERY" ]; then
             URL="${URL}?${QUERY}"
           fi
 
-          if [ -n "$VISUAL_ONLY" ]; then
-            echo "Starting visual-only extension backfill"
-          elif [ -n "$EXTENSION" ]; then
+          if [ -n "$EXTENSION" ]; then
             echo "Documenting single extension: $EXTENSION"
           else
             echo "Documenting full batch of extensions"

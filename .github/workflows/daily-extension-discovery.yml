@@ -16,6 +16,10 @@ on:
         required: false
         type: boolean
         default: true
+      limit:
+        description: "Maximum candidates to evaluate (1-100); defaults to 10, or 50 for a full scan."
+        required: false
+        type: number
       extension:
         description: "Optional single extension to add manually (owner/repo)."
         required: false
@@ -32,6 +36,7 @@ jobs:
         env:
           FULL: ${{ inputs.full }}
           EVALUATE: ${{ inputs.evaluate }}
+          LIMIT: ${{ inputs.limit }}
           EXTENSION: ${{ inputs.extension }}
         run: |
           QUERY=""
@@ -41,6 +46,10 @@ jobs:
           if [ "$EVALUATE" = "false" ]; then
             if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
             QUERY="${QUERY}evaluate=false"
+          fi
+          if [ -n "$LIMIT" ]; then
+            if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
+            QUERY="${QUERY}limit=${LIMIT}"
           fi
           if [ -n "$EXTENSION" ]; then
             if [ -n "$QUERY" ]; then QUERY="${QUERY}&"; fi
