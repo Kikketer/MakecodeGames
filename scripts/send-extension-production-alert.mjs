@@ -121,7 +121,13 @@ function sendEmail(message) {
 }
 
 const commit = await githubJson(`https://api.github.com/repos/${repository}/commits/${workflowRun.head_sha}`);
-const extensions = addedExtensionDocs(commit);
+// Merge-commit API responses can omit the file list. Compare against the
+// first parent so both merge commits and single-parent squash commits expose
+// the complete extension-doc addition.
+const diff = commit.parents?.length > 1
+  ? await githubJson(`https://api.github.com/repos/${repository}/compare/${commit.parents[0].sha}...${workflowRun.head_sha}`)
+  : commit;
+const extensions = addedExtensionDocs(diff);
 if (extensions.length === 0) {
   console.log("Production deploy did not add an extension doc; skipping email.");
 } else {
