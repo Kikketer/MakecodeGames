@@ -66,8 +66,11 @@ function writeEmail(extensions) {
   const subject = extensions.length === 1
     ? `[makecode.games] new extension live: ${extensions[0].owner}/${extensions[0].repo}`
     : `[makecode.games] ${extensions.length} new extensions live`;
+  const intro = extensions.length === 1
+    ? "A new MakeCode Arcade extension has been deployed to production on makecode.games."
+    : `${extensions.length} new MakeCode Arcade extensions have been deployed to production on makecode.games.`;
   const body = [
-    "A new MakeCode Arcade extension has been deployed to production on makecode.games.",
+    intro,
     "",
     ...extensions.map(formatExtension),
     "",
