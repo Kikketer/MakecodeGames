@@ -66,8 +66,11 @@ function writeEmail(extensions) {
   const subject = extensions.length === 1
     ? `[makecode.games] new extension live: ${extensions[0].owner}/${extensions[0].repo}`
     : `[makecode.games] ${extensions.length} new extensions live`;
+  const intro = extensions.length === 1
+    ? "A new MakeCode Arcade extension has been deployed to production on makecode.games."
+    : `${extensions.length} new MakeCode Arcade extensions have been deployed to production on makecode.games.`;
   const body = [
-    "A new MakeCode Arcade extension has been deployed to production on makecode.games.",
+    intro,
     "",
     ...extensions.map(formatExtension),
     "",
@@ -121,13 +124,47 @@ function sendEmail(message) {
 }
 
 const commit = await githubJson(`https://api.github.com/repos/${repository}/commits/${workflowRun.head_sha}`);
-// Merge-commit API responses can omit the file list. Compare against the
-// first parent so both merge commits and single-parent squash commits expose
-// the complete extension-doc addition.
-const diff = commit.parents?.length > 1
-  ? await githubJson(`https://api.github.com/repos/${repository}/compare/${commit.parents[0].sha}...${workflowRun.head_sha}`)
+
+// Production deploys cancel superseded in-progress runs. During a direct
+// documentation batch, several pushes can therefore be represented only by
+// the final successful deployment. Compare that deployment back to the prior
+// successful production deployment instead of merely to the commit parent so
+// every newly live extension is included in the email.
+const deploymentRuns = await githubJson(
+  `https://api.github.com/repos/${repository}/actions/workflows/deploy-cloudflare-pages.yml/runs?branch=main&event=push&status=success&per_page=10`,
+);
+const currentCreatedAt = Date.parse(workflowRun.created_at ?? "");
+const previousSuccessfulDeploy = (deploymentRuns.workflow_runs ?? []).find(
+  (run) =>
+    run.id !== workflowRun.id &&
+    run.head_sha !== workflowRun.head_sha &&
+    (!Number.isFinite(currentCreatedAt) || Date.parse(run.created_at ?? "") < currentCreatedAt),
+);
+const baseSha = previousSuccessfulDeploy?.head_sha ?? commit.parents?.[0]?.sha;
+const diff = baseSha
+  ? await githubJson(`https://api.github.com/repos/${repository}/compare/${baseSha}...${workflowRun.head_sha}`)
   : commit;
-const extensions = addedExtensionDocs(diff);
+// The compare endpoint can truncate its aggregate file list at 300 files,
+// while generated extension documentation often adds many SVG placeholder
+// files. Inspect each commit instead so a batch with hundreds of aggregate
+// placeholder files still reports every extension.
+const comparedCommits = diff.commits ?? [];
+let extensions = [];
+if (comparedCommits.length > 0) {
+  const detailedCommits = await Promise.all(
+    comparedCommits.map((entry) => githubJson(entry.url)),
+  );
+  const byExtension = new Map();
+  for (const detailedCommit of detailedCommits) {
+    for (const extension of addedExtensionDocs(detailedCommit)) {
+      byExtension.set(`${extension.owner}/${extension.repo}`.toLowerCase(), extension);
+    }
+  }
+  extensions = [...byExtension.values()];
+} else {
+  extensions = addedExtensionDocs(diff);
+}
+
 if (extensions.length === 0) {
   console.log("Production deploy did not add an extension doc; skipping email.");
 } else {
