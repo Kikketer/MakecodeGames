@@ -144,7 +144,27 @@ const baseSha = previousSuccessfulDeploy?.head_sha ?? commit.parents?.[0]?.sha;
 const diff = baseSha
   ? await githubJson(`https://api.github.com/repos/${repository}/compare/${baseSha}...${workflowRun.head_sha}`)
   : commit;
-const extensions = addedExtensionDocs(diff);
+// The compare endpoint can truncate its aggregate file list at 300 files,
+// while generated extension documentation often adds many SVG placeholder
+// files. Inspect each commit instead so a batch with hundreds of aggregate
+// placeholder files still reports every extension.
+const comparedCommits = diff.commits ?? [];
+let extensions = [];
+if (comparedCommits.length > 0) {
+  const detailedCommits = await Promise.all(
+    comparedCommits.map((entry) => githubJson(entry.url)),
+  );
+  const byExtension = new Map();
+  for (const detailedCommit of detailedCommits) {
+    for (const extension of addedExtensionDocs(detailedCommit)) {
+      byExtension.set(`${extension.owner}/${extension.repo}`.toLowerCase(), extension);
+    }
+  }
+  extensions = [...byExtension.values()];
+} else {
+  extensions = addedExtensionDocs(diff);
+}
+
 if (extensions.length === 0) {
   console.log("Production deploy did not add an extension doc; skipping email.");
 } else {
