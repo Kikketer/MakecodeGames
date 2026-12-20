@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { gravity } from "@/content/extensions/AlricGael/gravity";
 import { raycastingPxtExtension } from "@/content/extensions/The-Code-Zone/Raycasting-pxt-extension";
 import { arcadeTilemapAStar } from "@/content/extensions/jwunderl/arcade-tilemap-a-star";
 import { pxtImageMorph } from "@/content/extensions/UnicycleDumpTruck/pxt-image-morph";
@@ -25,6 +26,7 @@ export const extensions: ExtensionDoc[] = [
   retrofx,
   pxtArcadeVectorMath,
   pxtLantern,
+  gravity,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
