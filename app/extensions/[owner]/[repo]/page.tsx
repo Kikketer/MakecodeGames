@@ -69,14 +69,6 @@ export default async function ExtensionOverviewPage({
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               <a
-                href={`https://arcade.makecode.com/#import:${extension.packageSlug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-sans text-sm font-bold text-makecode-cyan hover:underline"
-              >
-                Import in MakeCode Arcade &rarr;
-              </a>
-              <a
                 href={`https://github.com/${extension.owner}/${extension.repo}`}
                 target="_blank"
                 rel="noreferrer"

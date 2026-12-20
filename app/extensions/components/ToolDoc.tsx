@@ -104,16 +104,7 @@ export function ToolDoc({
         <h2 className="font-sans text-xl font-bold text-makecode-yellow">Add the extension</h2>
         <p className="font-sans text-white">
           Copy this string and place that in the extensions search box to install:{" "}
-          <code className="font-mono text-makecode-cyan">{packageSlug}</code>. Or open:{" "}
-          <a
-            href={`https://arcade.makecode.com/#import:${packageSlug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-makecode-yellow hover:underline"
-          >
-            Import {repo}
-          </a>
-          .
+          <code className="font-mono text-makecode-cyan">{packageSlug}</code>.
         </p>
       </section>
     </article>
