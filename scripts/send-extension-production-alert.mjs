@@ -121,11 +121,21 @@ function sendEmail(message) {
 }
 
 const commit = await githubJson(`https://api.github.com/repos/${repository}/commits/${workflowRun.head_sha}`);
-// Merge-commit API responses can omit the file list. Compare against the
-// first parent so both merge commits and single-parent squash commits expose
-// the complete extension-doc addition.
-const diff = commit.parents?.length > 1
-  ? await githubJson(`https://api.github.com/repos/${repository}/compare/${commit.parents[0].sha}...${workflowRun.head_sha}`)
+
+// Production deploys cancel superseded in-progress runs. During a direct
+// documentation batch, several pushes can therefore be represented only by
+// the final successful deployment. Compare that deployment back to the prior
+// successful production deployment instead of merely to the commit parent so
+// every newly live extension is included in the email.
+const deploymentRuns = await githubJson(
+  `https://api.github.com/repos/${repository}/actions/workflows/deploy-cloudflare-pages.yml/runs?branch=main&event=push&status=success&per_page=10`,
+);
+const previousSuccessfulDeploy = (deploymentRuns.workflow_runs ?? []).find(
+  (run) => run.id !== workflowRun.id && run.head_sha !== workflowRun.head_sha,
+);
+const baseSha = previousSuccessfulDeploy?.head_sha ?? commit.parents?.[0]?.sha;
+const diff = baseSha
+  ? await githubJson(`https://api.github.com/repos/${repository}/compare/${baseSha}...${workflowRun.head_sha}`)
   : commit;
 const extensions = addedExtensionDocs(diff);
 if (extensions.length === 0) {
