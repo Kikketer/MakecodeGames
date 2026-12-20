@@ -1,0 +1,130 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const requiredEnv = ["GITHUB_EVENT_PATH", "GITHUB_REPOSITORY", "GITHUB_TOKEN", "SMTP_USERNAME", "SMTP_PASSWORD"];
+for (const name of requiredEnv) {
+  if (!process.env[name]) throw new Error(`Missing required environment variable: ${name}`);
+}
+
+const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+const workflowRun = event.workflow_run;
+if (!workflowRun) throw new Error("This script must run from a workflow_run event");
+
+if (
+  workflowRun.conclusion !== "success" ||
+  workflowRun.head_branch !== "main" ||
+  workflowRun.event !== "push"
+) {
+  console.log("No production push deployment; skipping extension alert.");
+  process.exit(0);
+}
+
+const repository = process.env.GITHUB_REPOSITORY;
+const token = process.env.GITHUB_TOKEN;
+const smtpUsername = process.env.SMTP_USERNAME;
+const smtpPassword = process.env.SMTP_PASSWORD;
+const notifyEmail = process.env.NOTIFY_EMAIL || smtpUsername;
+
+async function githubJson(url) {
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub API ${response.status} for ${url}: ${await response.text()}`);
+  }
+  return response.json();
+}
+
+function addedExtensionDocs(commit) {
+  const found = new Map();
+  for (const file of commit.files ?? []) {
+    if (file.status !== "added") continue;
+    const match = /^content\/extensions\/([^/]+)\/([^/]+)\.ts$/.exec(file.filename ?? "");
+    if (!match) continue;
+    const owner = match[1];
+    const repo = match[2];
+    found.set(`${owner}/${repo}`.toLowerCase(), { owner, repo });
+  }
+  return [...found.values()];
+}
+
+function formatExtension(extension, index) {
+  return [
+    `${index + 1}. ${extension.owner}/${extension.repo}`,
+    `   Docs: https://makecode.games/extensions/${extension.owner}/${extension.repo}`,
+    `   Source: https://github.com/${extension.owner}/${extension.repo}`,
+  ].join("\n");
+}
+
+function writeEmail(extensions) {
+  const subject = extensions.length === 1
+    ? `[makecode.games] new extension live: ${extensions[0].owner}/${extensions[0].repo}`
+    : `[makecode.games] ${extensions.length} new extensions live`;
+  const body = [
+    "A new MakeCode Arcade extension has been deployed to production on makecode.games.",
+    "",
+    ...extensions.map(formatExtension),
+    "",
+    `Production deploy: ${workflowRun.html_url}`,
+    `Commit: ${workflowRun.head_sha}`,
+    "",
+    "Cover-art reminder: create a small game using the extension, capture a GIF, and replace the generated block art.",
+  ].join("\n");
+
+  return [
+    `From: MakecodeGames Alerts <${smtpUsername}>`,
+    `To: ${notifyEmail}`,
+    `Subject: ${subject}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    body,
+    "",
+  ].join("\r\n");
+}
+
+function sendEmail(message) {
+  const directory = mkdtempSync(path.join(tmpdir(), "extension-production-mail-"));
+  try {
+    const file = path.join(directory, "mail.txt");
+    writeFileSync(file, message);
+    const result = spawnSync(
+      "curl",
+      [
+        "-sS",
+        "--fail-with-body",
+        "smtps://smtp.gmail.com:465",
+        "--user",
+        `${smtpUsername}:${smtpPassword}`,
+        "--mail-from",
+        smtpUsername,
+        "--mail-rcpt",
+        notifyEmail,
+        "--upload-file",
+        file,
+      ],
+      { encoding: "utf8" },
+    );
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(`SMTP send failed: ${result.stderr || result.stdout || `exit ${result.status}`}`);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+const commit = await githubJson(`https://api.github.com/repos/${repository}/commits/${workflowRun.head_sha}`);
+const extensions = addedExtensionDocs(commit);
+if (extensions.length === 0) {
+  console.log("Production deploy did not add an extension doc; skipping email.");
+} else {
+  sendEmail(writeEmail(extensions));
+  console.log(`Sent production alert for ${extensions.map((extension) => `${extension.owner}/${extension.repo}`).join(", ")}`);
+}

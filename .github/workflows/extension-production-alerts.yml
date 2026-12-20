@@ -1,0 +1,25 @@
+name: Extension production alerts
+
+on:
+  workflow_run:
+    workflows: ["Deploy Cloudflare Pages"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Email newly deployed extensions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ vars.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
+        run: node scripts/send-extension-production-alert.mjs
