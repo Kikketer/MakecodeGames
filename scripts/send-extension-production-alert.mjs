@@ -133,8 +133,12 @@ const commit = await githubJson(`https://api.github.com/repos/${repository}/comm
 const deploymentRuns = await githubJson(
   `https://api.github.com/repos/${repository}/actions/workflows/deploy-cloudflare-pages.yml/runs?branch=main&event=push&status=success&per_page=10`,
 );
+const currentCreatedAt = Date.parse(workflowRun.created_at ?? "");
 const previousSuccessfulDeploy = (deploymentRuns.workflow_runs ?? []).find(
-  (run) => run.id !== workflowRun.id && run.head_sha !== workflowRun.head_sha,
+  (run) =>
+    run.id !== workflowRun.id &&
+    run.head_sha !== workflowRun.head_sha &&
+    (!Number.isFinite(currentCreatedAt) || Date.parse(run.created_at ?? "") < currentCreatedAt),
 );
 const baseSha = previousSuccessfulDeploy?.head_sha ?? commit.parents?.[0]?.sha;
 const diff = baseSha
