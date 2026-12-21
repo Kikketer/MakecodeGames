@@ -27,7 +27,6 @@ export default async function ExtensionLayout({
           &larr; Back to extensions
         </Link>
         <h2 className="mt-2 font-sans text-2xl font-bold text-white">{extension.displayName}</h2>
-        <p className="font-sans text-white">{extension.description}</p>
       </div>
       <div className="flex flex-1 flex-col gap-6 md:flex-row md:items-start">
         <div className="order-2 md:order-1 md:w-64 md:shrink-0">
