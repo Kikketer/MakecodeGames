@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { makecodeSamSpeech } from "@/content/extensions/Monk070/makecode-sam-speech";
 import { pxtGameOption } from "@/content/extensions/felixtsu/pxt-game-option";
 import { pxtArcadeYahud } from "@/content/extensions/felixtsu/pxt-arcade-yahud";
 import { betterBetterBetterAchievements } from "@/content/extensions/CrzLe0723/better-better-better-achievements";
@@ -39,6 +40,7 @@ export const extensions: ExtensionDoc[] = [
   betterBetterBetterAchievements,
   pxtArcadeYahud,
   pxtGameOption,
+  makecodeSamSpeech,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
