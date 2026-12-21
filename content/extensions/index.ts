@@ -2,8 +2,6 @@ import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
 import { pxtArcadeMazes } from "@/content/extensions/robo-technical-group/pxt-arcade-mazes";
 import { arcadeShader } from "@/content/extensions/riknoll/arcade-shader";
 import { makecodeSamSpeech } from "@/content/extensions/Monk070/makecode-sam-speech";
-import { pxtGameOption } from "@/content/extensions/felixtsu/pxt-game-option";
-import { pxtArcadeYahud } from "@/content/extensions/felixtsu/pxt-arcade-yahud";
 import { betterBetterBetterAchievements } from "@/content/extensions/CrzLe0723/better-better-better-achievements";
 import { arcadeMultiplayer3d } from "@/content/extensions/carsonwinder711-gif/arcade-multiplayer-3d";
 import { pxtAnimfx } from "@/content/extensions/atc123guy/pxt-animfx";
@@ -40,8 +38,6 @@ export const extensions: ExtensionDoc[] = [
   pxtAnimfx,
   arcadeMultiplayer3d,
   betterBetterBetterAchievements,
-  pxtArcadeYahud,
-  pxtGameOption,
   makecodeSamSpeech,
   arcadeShader,
   pxtArcadeMazes,
