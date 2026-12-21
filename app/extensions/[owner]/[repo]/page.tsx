@@ -55,15 +55,15 @@ export default async function ExtensionOverviewPage({
             />
           </div>
           <div className="flex flex-col justify-center gap-4 p-6">
-            <p className="font-sans text-white">
-              Extensions add new blocks to the MakeCode Arcade toolbox. Copy this string and place
-              that in the extensions search box to install, then use the blocks below.
-            </p>
-            <div className="border-2 border-makecode-black bg-makecode-dark p-4">
-              <p className="font-sans text-xs font-bold uppercase tracking-wide text-makecode-tan">
-                Extension package
+            <p className="font-sans text-lg leading-snug text-white">{extension.description}</p>
+            <div className="border-2 border-makecode-black bg-makecode-dark p-3">
+              <p className="font-sans text-[11px] font-bold uppercase tracking-wide text-makecode-tan">
+                Install
               </p>
-              <code className="mt-1 block break-all font-mono text-sm text-makecode-yellow">
+              <p className="mt-1 font-sans text-xs text-makecode-tan">
+                In MakeCode Arcade, search extensions for this package:
+              </p>
+              <code className="mt-2 block break-all font-mono text-sm text-makecode-yellow">
                 {extension.packageSlug}
               </code>
             </div>
