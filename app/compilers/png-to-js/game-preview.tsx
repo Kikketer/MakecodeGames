@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { parseGameJsMeta } from "@/lib/parse-game-meta";
 
 interface ArcadeVersion {
@@ -14,6 +14,7 @@ interface GamePreviewProps {
   code: string;
   version?: ArcadeVersion | null;
   onError?: (message: string) => void;
+  iframeRef?: RefObject<HTMLIFrameElement | null>;
 }
 
 /**
@@ -23,8 +24,9 @@ interface GamePreviewProps {
  * is the shell; the `cdnUrl` / `targetVersion` embedded in the generated
  * game.js (via `parseGameJsMeta`) tell it which runtime to load.
  */
-export default function GamePreview({ code, version, onError }: GamePreviewProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+export default function GamePreview({ code, version, onError, iframeRef: externalIframeRef }: GamePreviewProps) {
+  const internalIframeRef = useRef<HTMLIFrameElement>(null);
+  const iframeRef = externalIframeRef ?? internalIframeRef;
   const [config, setConfig] = useState<ArcadeVersion | null>(null);
 
   useEffect(() => {
@@ -94,7 +96,7 @@ export default function GamePreview({ code, version, onError }: GamePreviewProps
       window.removeEventListener("message", handleMessage);
       iframe.src = "";
     };
-  }, [code, onError, activeVersion]);
+  }, [code, onError, activeVersion, iframeRef]);
 
   if (!activeVersion) {
     return (
