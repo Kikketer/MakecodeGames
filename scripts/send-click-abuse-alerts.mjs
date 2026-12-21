@@ -92,7 +92,8 @@ function sendEmail(message) {
       [
         "-sS",
         "--fail-with-body",
-        "smtps://smtp.gmail.com:465",
+        "smtp://smtp.mail.me.com:587",
+        "--ssl-reqd",
         "--user",
         `${smtpUsername}:${smtpPassword}`,
         "--mail-from",
