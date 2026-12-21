@@ -10,12 +10,14 @@ for (const name of requiredEnv) {
 
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
 const workflowRun = event.workflow_run;
-if (!workflowRun) throw new Error("This script must run from a workflow_run event");
+const testMode = process.env.EXTENSION_ALERT_TEST === "true";
+if (!workflowRun && !testMode) throw new Error("This script must run from a workflow_run event or explicit test mode");
 
 if (
-  workflowRun.conclusion !== "success" ||
-  workflowRun.head_branch !== "main" ||
-  workflowRun.event !== "push"
+  !testMode &&
+  (workflowRun.conclusion !== "success" ||
+    workflowRun.head_branch !== "main" ||
+    workflowRun.event !== "push")
 ) {
   console.log("No production push deployment; skipping extension alert.");
   process.exit(0);
@@ -122,6 +124,26 @@ function sendEmail(message) {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+if (testMode) {
+  const body = [
+    "This is a test email for the MakecodeGames production extension alert path.",
+    "",
+    "It verifies only SMTP delivery; no extension deployment is attached.",
+  ].join("\n");
+  sendEmail([
+    `From: MakecodeGames Alerts <${smtpUsername}>`,
+    `To: ${notifyEmail}`,
+    "Subject: [makecode.games] extension alert test",
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    body,
+    "",
+  ].join("\r\n"));
+  console.log("Sent extension production alert test email.");
+  process.exit(0);
 }
 
 const commit = await githubJson(`https://api.github.com/repos/${repository}/commits/${workflowRun.head_sha}`);
