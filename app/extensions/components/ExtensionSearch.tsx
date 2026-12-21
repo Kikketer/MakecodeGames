@@ -96,22 +96,30 @@ export function ExtensionSearch({ children }: { children: ReactNode }) {
           </p>
           {result.matches.length > 0 ? (
             <>
-              {result.matches.map((match) => (
-                <Link
-                  key={match.id}
-                  href={match.docUrl}
-                  className="block border-4 border-makecode-yellow bg-makecode-blue p-4 shadow-[4px_4px_0_#000000] hover:border-makecode-cyan"
+              {result.matches.map((extension) => (
+                <div
+                  key={extension.id}
+                  className="border-4 border-makecode-yellow bg-makecode-blue p-4 shadow-[4px_4px_0_#000000]"
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-sans text-lg font-bold text-makecode-yellow">
-                      {match.title}
+                  <Link href={extension.docUrl} className="group block">
+                    <span className="font-sans text-lg font-bold text-makecode-yellow group-hover:text-makecode-cyan">
+                      {extension.displayName}
                     </span>
-                    <span className="font-sans text-xs text-makecode-tan">
-                      {match.extensionDisplayName}
-                    </span>
-                  </div>
-                  <p className="mt-1 font-sans text-sm text-white">{match.blurb}</p>
-                </Link>
+                    <p className="mt-1 font-sans text-sm text-white">{extension.description}</p>
+                  </Link>
+                  {extension.tools.length > 0 && (
+                    <div className="ml-4 mt-3 flex flex-col gap-2 border-l-2 border-makecode-cyan pl-3">
+                      {extension.tools.map((match) => (
+                        <Link key={match.id} href={match.docUrl} className="group block">
+                          <span className="font-sans font-bold text-white group-hover:text-makecode-cyan">
+                            {match.title}
+                          </span>
+                          <p className="font-sans text-sm text-makecode-tan">{match.blurb}</p>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </>
           ) : (

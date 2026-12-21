@@ -24,16 +24,31 @@ describe("searchExtensionTools", () => {
     expect(mockGetBrowserAlgoliaSearchClient).not.toHaveBeenCalled();
   });
 
-  it("falls back to a local text search when Algolia is not configured", async () => {
+  it("groups matching tools beneath their extension", async () => {
     const result = await searchExtensionTools("distance between two sprites");
+    const spriteUtils = result.matches.find((match) => match.id === "jwunderl/arcade-sprite-util");
 
-    expect(result.matches.length).toBeGreaterThan(0);
-    expect(result.matches.map((m) => m.id)).toContain(
+    expect(spriteUtils).toBeDefined();
+    expect(spriteUtils?.tools.map((tool) => tool.id)).toContain(
       "jwunderl/arcade-sprite-util/distance-between",
     );
   });
 
-  it("uses Algolia and re-attaches real tool fields when configured", async () => {
+  it("puts an exact extension-name match ahead of incidental tool matches", async () => {
+    const result = await searchExtensionTools("speech");
+
+    expect(result.matches[0]?.id).toBe("Monk070/makecode-sam-speech");
+    expect(result.matches[0]?.displayName).toBe("SAM Speech");
+  });
+
+  it("does not treat short terms inside unrelated words as matches", async () => {
+    const result = await searchExtensionTools("tell me a joke");
+
+    expect(result.matches).toEqual([]);
+    expect(result.note).toContain("didn't find an extension");
+  });
+
+  it("uses grouped Algolia hits as a typo-tolerant fallback", async () => {
     mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
     mockSearch.mockResolvedValue({
       results: [
@@ -50,38 +65,29 @@ describe("searchExtensionTools", () => {
       ],
     });
 
-    const result = await searchExtensionTools("distance");
+    const result = await searchExtensionTools("distnce");
 
     expect(result.matches).toHaveLength(1);
-    const match = result.matches[0];
-    expect(match.id).toBe("jwunderl/arcade-sprite-util/distance-between");
-    expect(match.title).toBe("distance between");
-    expect(match.docUrl).toBe(
-      "/extensions/jwunderl/arcade-sprite-util/distance-between",
-    );
-    expect(match.blurb).toBeTruthy();
-    expect(match.extensionDisplayName).toBe("Sprite Utils");
-
+    expect(result.matches[0].displayName).toBe("Sprite Utils");
+    expect(result.matches[0].tools[0].id).toBe("jwunderl/arcade-sprite-util/distance-between");
     expect(mockSearch).toHaveBeenCalledWith(
       expect.objectContaining({
         requests: [
           expect.objectContaining({
             indexName: "extension_tools",
-            query: "distance",
-            hitsPerPage: 10,
+            query: "distnce",
+            hitsPerPage: 20,
           }),
         ],
       }),
     );
   });
 
-  it("returns the no-match note when Algolia returns no hits", async () => {
+  it("returns the no-match note when Algolia returns no fallback hits", async () => {
     mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
-    mockSearch.mockResolvedValue({
-      results: [{ hits: [] }],
-    });
+    mockSearch.mockResolvedValue({ results: [{ hits: [] }] });
 
-    const result = await searchExtensionTools("tell me a joke");
+    const result = await searchExtensionTools("zzzzzz");
 
     expect(result.matches).toEqual([]);
     expect(result.note).toContain("didn't find an extension");
@@ -92,19 +98,12 @@ describe("searchExtensionTools", () => {
     mockSearch.mockResolvedValue({
       results: [
         {
-          hits: [
-            {
-              owner: "fake",
-              repo: "fake-repo",
-              slug: "fake-tool",
-              title: "fake tool",
-            },
-          ],
+          hits: [{ owner: "fake", repo: "fake-repo", slug: "fake-tool", title: "fake tool" }],
         },
       ],
     });
 
-    const result = await searchExtensionTools("something");
+    const result = await searchExtensionTools("zzzzzz");
 
     expect(result.matches).toEqual([]);
     expect(result.note).toContain("didn't find an extension");
@@ -112,10 +111,8 @@ describe("searchExtensionTools", () => {
 
   it("truncates queries longer than 400 characters before searching", async () => {
     mockGetBrowserAlgoliaSearchClient.mockReturnValue({ search: mockSearch });
-    mockSearch.mockResolvedValue({
-      results: [{ hits: [] }],
-    });
-    const longQuery = "a".repeat(500);
+    mockSearch.mockResolvedValue({ results: [{ hits: [] }] });
+    const longQuery = `zzzzzz ${"a".repeat(500)}`;
 
     await searchExtensionTools(longQuery);
 
