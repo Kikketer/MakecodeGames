@@ -71,7 +71,8 @@ jobs:
         run: |
           printf 'From: MakecodeGames CI <%s>\nTo: %s\nSubject: daily-extension-discovery failed on %s\n\nThe daily-extension-discovery workflow failed.\n\nRun: %s\n\nA curl error 530 / error code 1033 means the Cloudflare tunnel to the ingest box is down (box off/asleep or cloudflared not running).\n' \
             "$SMTP_USERNAME" "$NOTIFY_EMAIL" "${{ github.repository }}" "$RUN_URL" > "$RUNNER_TEMP/mail.txt"
-          curl -sS --fail-with-body "smtps://smtp.gmail.com:465" \
+          curl -sS --fail-with-body "smtp://smtp.mail.me.com:587" \
+            --ssl-reqd \
             --user "${SMTP_USERNAME}:${SMTP_PASSWORD}" \
             --mail-from "$SMTP_USERNAME" \
             --mail-rcpt "$NOTIFY_EMAIL" \
