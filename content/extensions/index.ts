@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { arcadeMultiplayer3d } from "@/content/extensions/carsonwinder711-gif/arcade-multiplayer-3d";
 import { pxtAnimfx } from "@/content/extensions/atc123guy/pxt-animfx";
 import { gravity } from "@/content/extensions/AlricGael/gravity";
 import { extraEffects } from "@/content/extensions/AlexSzeto/extra-effects";
@@ -31,6 +32,7 @@ export const extensions: ExtensionDoc[] = [
   gravity,
   extraEffects,
   pxtAnimfx,
+  arcadeMultiplayer3d,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
