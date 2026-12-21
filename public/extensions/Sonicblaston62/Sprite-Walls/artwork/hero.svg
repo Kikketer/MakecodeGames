@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Sprite Walls extension visual</title>
+  <desc id="desc">A stylized collage of MakeCode blocks from the Sprite Walls extension.</desc>
+  <rect width="800" height="600" fill="#5c406c"/>
+  <rect x="20" y="20" width="760" height="560" fill="#4a3157" stroke="#fff609" stroke-width="8"/>
+  <rect x="567" y="293" width="4" height="4" fill="#ffffff" opacity="0.11"/>
+  <rect x="745" y="75" width="7" height="7" fill="#ffffff" opacity="0.16"/>
+  <rect x="163" y="417" width="10" height="10" fill="#ffffff" opacity="0.08"/>
+  <rect x="341" y="199" width="4" height="4" fill="#ffffff" opacity="0.13"/>
+  <rect x="519" y="541" width="7" height="7" fill="#ffffff" opacity="0.18"/>
+  <rect x="697" y="323" width="10" height="10" fill="#ffffff" opacity="0.11"/>
+  <rect x="115" y="105" width="4" height="4" fill="#ffffff" opacity="0.16"/>
+  <rect x="293" y="447" width="7" height="7" fill="#ffffff" opacity="0.08"/>
+  <rect x="471" y="229" width="10" height="10" fill="#ffffff" opacity="0.13"/>
+  <rect x="649" y="11" width="4" height="4" fill="#ffffff" opacity="0.18"/>
+  <rect x="67" y="353" width="7" height="7" fill="#ffffff" opacity="0.11"/>
+  <rect x="245" y="135" width="10" height="10" fill="#ffffff" opacity="0.16"/>
+  <rect x="423" y="477" width="4" height="4" fill="#ffffff" opacity="0.08"/>
+  <rect x="601" y="259" width="7" height="7" fill="#ffffff" opacity="0.13"/>
+  <rect x="19" y="41" width="10" height="10" fill="#ffffff" opacity="0.18"/>
+  <rect x="197" y="383" width="4" height="4" fill="#ffffff" opacity="0.11"/>
+  <rect x="375" y="165" width="7" height="7" fill="#ffffff" opacity="0.16"/>
+  <rect x="553" y="507" width="10" height="10" fill="#ffffff" opacity="0.08"/>
+  <rect x="731" y="289" width="4" height="4" fill="#ffffff" opacity="0.13"/>
+  <rect x="149" y="71" width="7" height="7" fill="#ffffff" opacity="0.18"/>
+  <rect x="327" y="413" width="10" height="10" fill="#ffffff" opacity="0.11"/>
+  <rect x="505" y="195" width="4" height="4" fill="#ffffff" opacity="0.16"/>
+  <rect x="683" y="537" width="7" height="7" fill="#ffffff" opacity="0.08"/>
+  <rect x="101" y="319" width="10" height="10" fill="#ffffff" opacity="0.13"/>
+  <rect x="279" y="101" width="4" height="4" fill="#ffffff" opacity="0.18"/>
+  <rect x="457" y="443" width="7" height="7" fill="#ffffff" opacity="0.11"/>
+  <rect x="635" y="225" width="10" height="10" fill="#ffffff" opacity="0.16"/>
+  <rect x="53" y="7" width="4" height="4" fill="#ffffff" opacity="0.08"/>
+  <rect x="231" y="349" width="7" height="7" fill="#ffffff" opacity="0.13"/>
+  <rect x="409" y="131" width="10" height="10" fill="#ffffff" opacity="0.18"/>
+  <rect x="587" y="473" width="4" height="4" fill="#ffffff" opacity="0.11"/>
+  <rect x="5" y="255" width="7" height="7" fill="#ffffff" opacity="0.16"/>
+  <rect x="183" y="37" width="10" height="10" fill="#ffffff" opacity="0.08"/>
+  <rect x="361" y="379" width="4" height="4" fill="#ffffff" opacity="0.13"/>
+  <text x="58" y="86" font-family="Segoe UI, Tahoma, sans-serif" font-size="42" font-weight="900" fill="#fff609">Sprite Walls</text>
+  <text x="60" y="124" font-family="Consolas, monospace" font-size="18" fill="#87f2ff">github:Sonicblaston62/Sprite-Walls</text>
+  <rect x="58" y="145" width="216" height="32" rx="16" fill="#000000" opacity="0.34"/>
+  <text x="76" y="167" font-family="Segoe UI, Tahoma, sans-serif" font-size="17" font-weight="700" fill="#ffffff">15 documented tools</text>
+  
+  <g>
+    <rect x="91" y="217" width="620" height="78" rx="13" fill="#000000" opacity="0.5"/>
+    <rect x="82" y="208" width="620" height="78" rx="13" fill="#249ca3" stroke="#ffffff" stroke-width="5"/>
+    <rect x="100" y="223" width="84" height="22" rx="11" fill="#000000" opacity="0.28"/>
+    <text x="112" y="239" font-family="Segoe UI, Tahoma, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Events</text>
+    <text x="106" y="269" font-family="Segoe UI, Tahoma, sans-serif" font-size="24" font-weight="800" fill="#ffffff">on $sprite of kind $kind $event $otherSprite…</text>
+  </g>
+
+  <g>
+    <rect x="133" y="325" width="586" height="78" rx="13" fill="#000000" opacity="0.5"/>
+    <rect x="124" y="316" width="586" height="78" rx="13" fill="#8e2ec4" stroke="#ffffff" stroke-width="5"/>
+    <rect x="142" y="331" width="104" height="22" rx="11" fill="#000000" opacity="0.28"/>
+    <text x="154" y="347" font-family="Segoe UI, Tahoma, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Settings</text>
+    <text x="148" y="377" font-family="Segoe UI, Tahoma, sans-serif" font-size="24" font-weight="800" fill="#ffffff">set push speed of $target to $speed</text>
+  </g>
+
+  <g>
+    <rect x="91" y="433" width="620" height="78" rx="13" fill="#000000" opacity="0.5"/>
+    <rect x="82" y="424" width="620" height="78" rx="13" fill="#ff8135" stroke="#ffffff" stroke-width="5"/>
+    <rect x="100" y="439" width="72" height="22" rx="11" fill="#000000" opacity="0.28"/>
+    <text x="112" y="455" font-family="Segoe UI, Tahoma, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Info</text>
+    <text x="106" y="485" font-family="Segoe UI, Tahoma, sans-serif" font-size="24" font-weight="800" fill="#ffffff">$sprite is standing on something</text>
+  </g>
+  <text x="58" y="556" font-family="Segoe UI, Tahoma, sans-serif" font-size="16" font-weight="700" fill="#e5cdc4">generated from the extension's public blocks</text>
+</svg>
