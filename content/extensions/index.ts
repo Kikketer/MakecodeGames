@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { pxtArcadeMazes } from "@/content/extensions/robo-technical-group/pxt-arcade-mazes";
 import { arcadeShader } from "@/content/extensions/riknoll/arcade-shader";
 import { makecodeSamSpeech } from "@/content/extensions/Monk070/makecode-sam-speech";
 import { pxtGameOption } from "@/content/extensions/felixtsu/pxt-game-option";
@@ -43,6 +44,7 @@ export const extensions: ExtensionDoc[] = [
   pxtGameOption,
   makecodeSamSpeech,
   arcadeShader,
+  pxtArcadeMazes,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
