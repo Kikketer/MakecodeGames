@@ -5,7 +5,9 @@ export const arcadeCameraOffset: ExtensionDoc = {
   repo: "arcade-camera-offset",
   displayName: "Camera Offset",
   packageSlug: "github:riknoll/arcade-camera-offset",
-  description: "Customize how the camera follows sprites in MakeCode Arcade by adding horizontal and vertical offsets.",
+  description: "Adjust the camera to follow a sprite while keeping it shifted away from the center of the screen.",
+  visual: { kind: "readme-image", url: "https://github.com/riknoll/arcade-camera-offset/raw/master/.github/makecode/blocks.png", alt: "A rendered view of the blocks", sourceUrl: "https://github.com/riknoll/arcade-camera-offset#readme" },
+
   tools: [
     {
       slug: "camera-follow-sprite-with-offset-x-offset-y",
@@ -14,16 +16,16 @@ export const arcadeCameraOffset: ExtensionDoc = {
       blockString: "camera follow sprite $sprite with offset x $offsetx offset y $offsety",
       group: "Camera",
       weight: 0,
-      problem: "You want the camera to follow your player, but you want them positioned off-center so players can see further ahead in a platformer or racing game.",
-      whatItDoes: "Makes the game camera follow a sprite while applying a horizontal (X) and vertical (Y) pixel offset instead of locking directly to the center of the screen.",
+      problem: "You want the camera to look ahead in the direction your player is running or keep more of the sky visible above them, instead of locking the player dead-center on screen.",
+      whatItDoes: "Makes the camera track a sprite with a fixed horizontal and vertical pixel shift. Positive X shifts the camera view to the right, and positive Y shifts it downward.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite that the camera will track." },
-        { name: "offsetx", type: "number", default: "0", meaning: "The horizontal distance in pixels to shift the camera focus from the sprite center (positive moves focus right, negative moves left)." },
-        { name: "offsety", type: "number", default: "0", meaning: "The vertical distance in pixels to shift the camera focus from the sprite center (positive moves focus down, negative moves up)." },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite the camera should follow." },
+        { name: "offsetx", type: "number", default: "0", meaning: "How many pixels to horizontally shift the camera focus from the sprite." },
+        { name: "offsety", type: "number", default: "0", meaning: "How many pixels to vertically shift the camera focus from the sprite." },
       ],
       example: `let mySprite = sprites.create(img\`.\`, SpriteKind.Player)
 controller.moveSprite(mySprite)
-cameraOffsetScene.cameraFollowWithOffset(mySprite, 20, 0)`,
+cameraOffsetScene.cameraFollowWithOffset(mySprite, 32, -16)`,
     }
   ],
 };
