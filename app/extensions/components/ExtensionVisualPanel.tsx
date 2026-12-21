@@ -3,13 +3,6 @@
 import { useState } from "react";
 import type { ExtensionVisual } from "@/content/extensions/types";
 
-const KIND_LABELS: Record<ExtensionVisual["kind"], string> = {
-  "forum-image": "forum",
-  "makecode-demo": "demo",
-  "readme-image": "README",
-  "block-collage": "blocks",
-};
-
 function initials(displayName: string): string {
   return displayName
     .split(/\s+/)
@@ -102,9 +95,6 @@ export function ExtensionVisualPanel({
       ) : (
         <GeneratedFallback displayName={displayName} toolCount={toolCount} blockStrings={blockStrings} compact={compact} />
       )}
-      <span className="absolute right-2 top-2 border-2 border-makecode-black bg-makecode-yellow px-2 py-0.5 font-sans text-xs font-black uppercase text-makecode-black">
-        {showImage ? KIND_LABELS[visual.kind] : "blocks"}
-      </span>
     </div>
   );
 }

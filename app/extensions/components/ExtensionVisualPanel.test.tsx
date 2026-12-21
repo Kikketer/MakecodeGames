@@ -10,12 +10,12 @@ const visual = {
 };
 
 describe("ExtensionVisualPanel", () => {
-  it("renders the selected visual with its alt text and provenance label", () => {
+  it("renders the selected visual with its alt text", () => {
     render(<ExtensionVisualPanel visual={visual} displayName="Sprite Utilities" toolCount={12} />);
 
     const image = screen.getByRole("img", { name: "Demo thumbnail" });
     expect(image.getAttribute("src")).toBe(visual.url);
-    expect(screen.getByText("demo")).toBeTruthy();
+    expect(screen.queryByText("demo")).toBeNull();
   });
 
   it("renders a generated block fallback when no visual is available", () => {
@@ -31,7 +31,7 @@ describe("ExtensionVisualPanel", () => {
     expect(screen.getByText("Sprite Utilities")).toBeTruthy();
     expect(screen.getByText("$sprite is destroyed")).toBeTruthy();
     expect(screen.getByText("12 documented tools")).toBeTruthy();
-    expect(screen.getByText("blocks")).toBeTruthy();
+    expect(screen.queryByText("blocks")).toBeNull();
   });
 
   it("falls back to generated block art when the selected image fails", () => {
@@ -42,6 +42,6 @@ describe("ExtensionVisualPanel", () => {
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText("Sprite Utilities")).toBeTruthy();
     expect(screen.queryByText("demo")).toBeNull();
-    expect(screen.getByText("blocks")).toBeTruthy();
+    expect(screen.queryByText("blocks")).toBeNull();
   });
 });
