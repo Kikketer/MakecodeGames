@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { pxtArcadeYahud } from "@/content/extensions/felixtsu/pxt-arcade-yahud";
 import { betterBetterBetterAchievements } from "@/content/extensions/CrzLe0723/better-better-better-achievements";
 import { arcadeMultiplayer3d } from "@/content/extensions/carsonwinder711-gif/arcade-multiplayer-3d";
 import { pxtAnimfx } from "@/content/extensions/atc123guy/pxt-animfx";
@@ -35,6 +36,7 @@ export const extensions: ExtensionDoc[] = [
   pxtAnimfx,
   arcadeMultiplayer3d,
   betterBetterBetterAchievements,
+  pxtArcadeYahud,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
