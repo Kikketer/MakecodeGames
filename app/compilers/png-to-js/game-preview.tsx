@@ -28,6 +28,11 @@ export default function GamePreview({ code, version, onError, iframeRef: externa
   const internalIframeRef = useRef<HTMLIFrameElement>(null);
   const iframeRef = externalIframeRef ?? internalIframeRef;
   const [config, setConfig] = useState<ArcadeVersion | null>(null);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     if (version) return;
@@ -88,7 +93,7 @@ export default function GamePreview({ code, version, onError, iframeRef: externa
     readyTimeout = setTimeout(() => {
       window.removeEventListener("message", handleMessage);
       iframe.src = "";
-      onError?.("Simulator did not become ready in time.");
+      onErrorRef.current?.("Simulator did not become ready in time.");
     }, 10000);
 
     return () => {
@@ -96,7 +101,7 @@ export default function GamePreview({ code, version, onError, iframeRef: externa
       window.removeEventListener("message", handleMessage);
       iframe.src = "";
     };
-  }, [code, onError, activeVersion, iframeRef]);
+  }, [code, activeVersion, iframeRef]);
 
   if (!activeVersion) {
     return (
