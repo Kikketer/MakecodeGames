@@ -8,13 +8,8 @@ const GIF_WIDTH = 320;
 const GIF_HEIGHT = 240;
 const FPS = 12;
 const DURATION_MS = 6000;
-const COUNTDOWN_SECONDS = 3;
 
-type Phase = "idle" | "ready" | "countdown" | "recording" | "encoding" | "done" | "error";
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-}
+type Phase = "idle" | "ready" | "recording" | "encoding" | "done" | "error";
 
 function getGameCanvas(iframe: HTMLIFrameElement | null): HTMLCanvasElement {
   const canvas = iframe?.contentDocument?.querySelector<HTMLCanvasElement>("#game-screen");
@@ -100,7 +95,6 @@ export default function GifRecorder() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [jsCode, setJsCode] = useState("");
   const [sourceName, setSourceName] = useState("game");
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -135,29 +129,22 @@ export default function GifRecorder() {
     setDownloadUrl(null);
     setJsCode("");
     setSourceName("game");
-    setCountdown(null);
     setError(null);
     setPhase("idle");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const startRecording = async () => {
-    if (!jsCode || phase === "countdown" || phase === "recording" || phase === "encoding") return;
+    if (!jsCode || phase === "recording" || phase === "encoding") return;
 
     try {
-      const source = getGameCanvas(iframeRef.current);
+      const iframe = iframeRef.current;
+      const source = getGameCanvas(iframe);
       setError(null);
-      setPhase("countdown");
-
-      for (let value = COUNTDOWN_SECONDS; value >= 1; value--) {
-        setCountdown(value);
-        iframeRef.current?.focus();
-        await wait(1000);
-      }
-      setCountdown(null);
-
-      iframeRef.current?.focus();
       setPhase("recording");
+      iframe?.focus();
+      iframe?.contentWindow?.focus();
+      source.focus();
       const frames = await captureFrames(source);
 
       setPhase("encoding");
@@ -167,21 +154,20 @@ export default function GifRecorder() {
       setDownloadUrl(URL.createObjectURL(blob));
       setPhase("done");
     } catch (captureError) {
-      setCountdown(null);
       setError(captureError instanceof Error ? captureError.message : String(captureError));
       setPhase("error");
     }
   };
 
-  const busy = phase === "countdown" || phase === "recording" || phase === "encoding";
+  const busy = phase === "recording" || phase === "encoding";
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-sans text-2xl font-bold text-makecode-yellow">Extension cover-art recorder</h1>
         <p className="mt-1 font-sans text-sm text-makecode-tan">
-          Hidden client-side utility: load a standalone game.js file, press record, play during the countdown and capture window,
-          then download a 320×240 six-second GIF.
+          Hidden client-side utility: load a standalone game.js file, play to the moment you want to capture, press record,
+          then keep playing while the next six seconds become a 320×240 GIF.
         </p>
       </div>
 
@@ -214,13 +200,6 @@ export default function GifRecorder() {
                 setError(message);
                 setPhase("error");
               }} />
-              {countdown !== null && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-                  <span className="border-4 border-makecode-black bg-makecode-yellow px-6 py-3 font-sans text-6xl font-black text-makecode-black">
-                    {countdown}
-                  </span>
-                </div>
-              )}
               {phase === "recording" && (
                 <div className="absolute right-3 top-3 border-2 border-makecode-black bg-red-600 px-2 py-1 font-sans text-xs font-black uppercase text-white">
                   recording
@@ -234,7 +213,7 @@ export default function GifRecorder() {
                 disabled={busy}
                 className="flex-1 rounded-lg border-4 border-makecode-black bg-makecode-cyan px-4 py-2 font-sans text-sm font-bold text-makecode-black transition-colors hover:bg-makecode-yellow disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {phase === "countdown" ? "Get ready…" : phase === "recording" ? "Recording…" : phase === "encoding" ? "Encoding GIF…" : "Record 6-second GIF"}
+                {phase === "recording" ? "Recording…" : phase === "encoding" ? "Encoding GIF…" : "Record next 6 seconds"}
               </button>
               {downloadUrl && phase === "done" && (
                 <a
@@ -261,8 +240,8 @@ export default function GifRecorder() {
         <p className="font-bold text-makecode-yellow">Capture flow</p>
         <ol className="mt-2 list-decimal pl-5">
           <li>Wait for the simulator to finish loading, then click inside it once if the game needs input focus.</li>
-          <li>Press record. The countdown gives you three seconds to position the game.</li>
-          <li>Keep playing for six seconds; encoding starts automatically afterward.</li>
+          <li>Play until you reach the exact moment you want the cover art to start.</li>
+          <li>Press record; capture starts immediately. Keep playing for six seconds and encoding starts automatically afterward.</li>
         </ol>
       </div>
 
