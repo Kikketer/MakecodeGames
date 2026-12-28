@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { arcadeTileUtil } from "@/content/extensions/microsoft/arcade-tile-util";
 import { arcadePremiumLife } from "@/content/extensions/jwunderl/arcade-premium-life";
 import { pxtRaycasting } from "@/content/extensions/AqeeAqee/pxt-raycasting";
 import { pxtArcadeMazes } from "@/content/extensions/robo-technical-group/pxt-arcade-mazes";
@@ -45,6 +46,7 @@ export const extensions: ExtensionDoc[] = [
   pxtArcadeMazes,
   pxtRaycasting,
   arcadePremiumLife,
+  arcadeTileUtil,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
