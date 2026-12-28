@@ -1,4 +1,5 @@
 import type { ExtensionDoc, ExtensionTool } from "@/content/extensions/types";
+import { arcadeCustomInstruments } from "@/content/extensions/riknoll/arcade-custom-instruments";
 import { arcadeTileUtil } from "@/content/extensions/microsoft/arcade-tile-util";
 import { arcadePremiumLife } from "@/content/extensions/jwunderl/arcade-premium-life";
 import { pxtRaycasting } from "@/content/extensions/AqeeAqee/pxt-raycasting";
@@ -47,6 +48,7 @@ export const extensions: ExtensionDoc[] = [
   pxtRaycasting,
   arcadePremiumLife,
   arcadeTileUtil,
+  arcadeCustomInstruments,
 ];
 
 export function getExtension(owner: string, repo: string): ExtensionDoc | undefined {
