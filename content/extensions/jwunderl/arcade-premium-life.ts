@@ -1,0 +1,127 @@
+import type { ExtensionDoc } from "@/content/extensions/types";
+
+export const arcadePremiumLife: ExtensionDoc = {
+  owner: "jwunderl",
+  repo: "arcade-premium-life",
+  displayName: "Profile Life",
+  packageSlug: "github:jwunderl/arcade-premium-life",
+  description: "Replaces the default MakeCode Arcade heart meter with a custom player status card featuring a character portrait, name, and customizable health icons.",
+  visual: { kind: "readme-image", url: "https://github.com/jwunderl/arcade-premium-life/raw/master/.github/makecode/blocks.png", alt: "A rendered view of the blocks", sourceUrl: "https://github.com/jwunderl/arcade-premium-life#readme" },
+
+  tools: [
+    {
+      slug: "set-profile-image",
+      title: "set profile image",
+      blockId: "profilelife_profileImage",
+      blockString: "set profile image $profile",
+      group: "General",
+      weight: 100,
+      problem: "You want your health bar to look like an RPG or fighting game HUD with a picture of your hero's face right next to their hearts.",
+      whatItDoes: "Sets the avatar image displayed on the far left side of the profile life display. The character name and health icons will sit alongside it.",
+      parameters: [
+        { name: "profile", type: "Image", default: "null", meaning: "The portrait image to show for your character." },
+      ],
+      example: "profilelife.setProfileImage(img`.`)",
+    },
+    {
+      slug: "set-filled-life-image",
+      title: "set filled life image",
+      blockId: "profilelife_filledImage",
+      blockString: "set filled life image $filledImage",
+      group: "General",
+      weight: 40,
+      problem: "You want your health meter to match your game's theme with custom icons like energy cells, gold shields, or custom hearts instead of the default icons.",
+      whatItDoes: "Changes the icon graphic used to represent each active point of life the player currently has.",
+      parameters: [
+        { name: "filledImage", type: "Image", default: "null", meaning: "The image representing an active point of health." },
+      ],
+      example: "profilelife.setFilledLifeImage(img`.`)",
+    },
+    {
+      slug: "set-empty-life-image",
+      title: "set empty life image",
+      blockId: "profilelife_emptyImg",
+      blockString: "set empty life image $emptyImage",
+      group: "General",
+      weight: 30,
+      problem: "You want players to see how much damage they have taken by leaving empty heart outlines or cracked containers where lost health used to be.",
+      whatItDoes: "Sets the graphic displayed in place of lost life points. As the player takes damage, filled icons switch to this empty icon.",
+      parameters: [
+        { name: "emptyImage", type: "Image", default: "null", meaning: "The image representing a lost or empty life slot." },
+      ],
+      example: "profilelife.setEmptyLifeImage(img`.`)",
+    },
+    {
+      slug: "set-name",
+      title: "set name",
+      blockId: "profilelife_setName",
+      blockString: "set name to $name",
+      group: "General",
+      weight: 75,
+      problem: "You want the player's name or character title to appear above their health icons so they know who they are controlling.",
+      whatItDoes: "Displays a text name above the health icon row in the profile HUD.",
+      parameters: [
+        { name: "name", type: "string", default: "Bird", meaning: "The name text to display on the HUD card." },
+      ],
+      example: "profilelife.setName(\"Hero\")",
+    },
+    {
+      slug: "set-text-color",
+      title: "set text color",
+      blockId: "profilelife_textColor",
+      blockString: "set text color $textColor",
+      group: "General",
+      weight: 70,
+      problem: "You chose a custom background color for your HUD card and now the default text color is hard to see.",
+      whatItDoes: "Changes the color used to draw the character's name in the profile HUD.",
+      parameters: [
+        { name: "textColor", type: "number", default: "12", meaning: "The color index (from 1 to 15) to use for the name text." },
+      ],
+      example: "profilelife.setTextColor(1)",
+    },
+    {
+      slug: "set-background-border",
+      title: "set background border",
+      blockId: "profilelife_bkgdColor",
+      blockString: "set background $bkgd border $border",
+      group: "General",
+      weight: 65,
+      problem: "You have detailed background tiles in your level, and the health HUD is blending into the scenery and becoming difficult to read.",
+      whatItDoes: "Draws a solid colored box and border outline behind the entire player status card so it clearly stands out from the game scene.",
+      parameters: [
+        { name: "bkgd", type: "number", default: "1", meaning: "The color index to fill the card background, or 0 for transparent." },
+        { name: "border", type: "number", default: "15", meaning: "The color index to draw the card's outer border outline, or 0 for none." },
+      ],
+      example: "profilelife.setBackgroundBorder(1, 15)",
+    },
+    {
+      slug: "set-max-life",
+      title: "set max life",
+      blockId: "profilelife_maxLife",
+      blockString: "set max life $maxLife",
+      group: "General",
+      weight: 60,
+      problem: "You want to create a harder level where the player only has 2 health containers, or give them 5 after picking up a permanent heart upgrade.",
+      whatItDoes: "Sets the maximum number of life containers shown on screen and clamps the player's current health so it does not exceed this amount.",
+      parameters: [
+        { name: "maxLife", type: "number", default: "3", meaning: "The maximum number of health containers to show." },
+      ],
+      example: `info.setLife(5)
+profilelife.setMaxLife(5)`,
+    },
+    {
+      slug: "set-profile-invisible",
+      title: "set profile invisible",
+      blockId: "profilelife_invisibletoggle",
+      blockString: "set profile invisible $on",
+      group: "General",
+      weight: 50,
+      problem: "You want to hide the health HUD during story cutscenes, dialogue sequences, or transition screens so it does not block the action.",
+      whatItDoes: "Toggles whether the entire profile status card is rendered on screen.",
+      parameters: [
+        { name: "on", type: "boolean", default: "true", meaning: "True to hide the HUD, or false to make it visible." },
+      ],
+      example: "profilelife.setInvisible(true)",
+    }
+  ],
+};
