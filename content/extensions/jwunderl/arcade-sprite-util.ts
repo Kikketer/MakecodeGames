@@ -1,15 +1,13 @@
 import type { ExtensionDoc } from "@/content/extensions/types";
 
-const spriteSetup = `let mySprite = sprites.create(img\`.\`, SpriteKind.Player)
-let myEnemy = sprites.create(img\`.\`, SpriteKind.Enemy)`;
-
 export const arcadeSpriteUtil: ExtensionDoc = {
   owner: "jwunderl",
   repo: "arcade-sprite-util",
   displayName: "Sprite Utils",
   packageSlug: "github:jwunderl/arcade-sprite-util",
-  description:
-    "A grab-bag of sprite math and rendering helpers for MakeCode Arcade: distances, angles, movement, timers, and simple drawing.",
+  description: "Adds helpful sprite utilities to MakeCode Arcade, including angle and distance calculations, smooth movements, image transformations, and custom screen drawing.",
+  visual: { kind: "forum-image", url: "https://us1.discourse-cdn.com/flex020/uploads/makecode/optimized/3X/c/a/cac0840f87c45358831ff44ad96afd3e55de67b7_2_690x397.png", alt: "Forum announcement image for Sprite Utils", sourceUrl: "https://forum.makecode.com/t/33914/1" },
+
   tools: [
     {
       slug: "is-destroyed",
@@ -18,17 +16,16 @@ export const arcadeSpriteUtil: ExtensionDoc = {
       blockString: "$sprite is destroyed",
       group: "Sprite",
       weight: 100,
-      problem:
-        "You saved a reference to a sprite (like an enemy or a bullet), but later code might run after that sprite has already been destroyed, and touching a destroyed sprite can crash your game.",
-      whatItDoes:
-        "Checks whether a sprite no longer exists or has already been destroyed, so you can safely skip code that would otherwise touch it.",
+      problem: "You want to check if an enemy or boss was defeated before running code on it, preventing game crashes when accessing deleted sprites.",
+      whatItDoes: "Checks whether a sprite no longer exists or has already been destroyed, returning true if it is gone and false if it is still active.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to check." },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite you want to check." },
       ],
-      returns: { type: "boolean", meaning: "true if the sprite is missing or destroyed." },
-      example: `${spriteSetup}
-if (spriteutils.isDestroyed(myEnemy)) {
-    console.log("enemy is gone")
+      returns: { type: "boolean", meaning: "True if the sprite is destroyed or undefined; otherwise false." },
+      example: `let enemy = sprites.create(img\`.\`, SpriteKind.Enemy)
+enemy.destroy()
+if (spriteutils.isDestroyed(enemy)) {
+    game.splash("Enemy is gone!")
 }`,
     },
     {
@@ -38,95 +35,34 @@ if (spriteutils.isDestroyed(myEnemy)) {
       blockString: "distance between $a and $b",
       group: "Sprite",
       weight: 90,
-      problem:
-        "You need to know how far away an enemy, power-up, or another sprite is from the player before doing something—playing a sound, firing a projectile, or ending the game.",
-      whatItDoes:
-        "Returns the distance in pixels between the centers of two sprites, points, or tile locations. If either sprite is missing or destroyed, it returns 0.",
+      problem: "You want a guard to sound an alarm or attack only when the player sneaks within 40 pixels of them.",
+      whatItDoes: "Calculates the distance in pixels between the centers of two sprites, tile locations, or points. Returns 0 if either target is missing.",
       parameters: [
-        { name: "a", type: "Sprite / Location / Point", default: "mySprite", meaning: "First point to measure from" },
-        { name: "b", type: "Sprite / Location / Point", default: "myEnemy", meaning: "Second point to measure to" },
+        { name: "a", type: "Sprite | tiles.Location | util.Point", default: "mySprite", meaning: "The first sprite, tile location, or point." },
+        { name: "b", type: "Sprite | tiles.Location | util.Point", default: "myEnemy", meaning: "The second sprite, tile location, or point." },
       ],
-      returns: { type: "number", meaning: "The distance in pixels." },
-      example: `${spriteSetup}
-let distance = spriteutils.distanceBetween(mySprite, myEnemy)
-console.log(distance)`,
+      returns: { type: "number", meaning: "The straight-line distance between the two targets in pixels." },
+      example: `let hero = sprites.create(img\`.\`, SpriteKind.Player)
+let enemy = sprites.create(img\`.\`, SpriteKind.Enemy)
+enemy.setPosition(100, 100)
+let dist = spriteutils.distanceBetween(hero, enemy)`,
     },
     {
-      slug: "angle-from",
-      title: "angle from",
-      blockId: "spriteutilextanglebw",
-      blockString: "angle from $a to $b",
-      group: "Sprite",
-      weight: 80,
-      problem:
-        "You want an enemy to face or move toward the player, but you only have the two sprites' positions, not the direction between them.",
-      whatItDoes:
-        "Returns the angle, in radians, pointing from one sprite, point, or tile location to another. If either is missing, it returns 0.",
-      parameters: [
-        { name: "a", type: "Sprite / Location / Point", default: "mySprite", meaning: "Starting point" },
-        { name: "b", type: "Sprite / Location / Point", default: "myEnemy", meaning: "Target point" },
-      ],
-      returns: { type: "number", meaning: "The angle in radians from a to b." },
-      example: `${spriteSetup}
-let angle = spriteutils.angleFrom(mySprite, myEnemy)
-console.log(angle)`,
-    },
-    {
-      slug: "place-angle-from",
-      title: "place angle from",
-      blockId: "spriteutilextplaceanglefrom",
-      blockString: "place $spriteToMove angle $angleInRadians distance $distance from $fromSprite",
-      group: "Sprite",
-      weight: 70,
-      problem:
-        "You want to drop a sprite at an exact spot relative to another sprite—like spawning an orbiting shield a fixed distance from the player at a specific angle.",
-      whatItDoes:
-        "Moves spriteToMove so it sits a given distance away from fromSprite, at the given angle in radians.",
-      parameters: [
-        { name: "spriteToMove", type: "Sprite", default: "myEnemy", meaning: "The sprite to reposition" },
-        { name: "angleInRadians", type: "number", meaning: "The angle away from fromSprite" },
-        { name: "distance", type: "number", meaning: "How far away to place spriteToMove, in pixels" },
-        { name: "fromSprite", type: "Sprite / Location / Point", default: "mySprite", meaning: "The sprite to measure from" },
-      ],
-      example: `${spriteSetup}
-spriteutils.placeAngleFrom(myEnemy, Math.PI / 2, 40, mySprite)`,
-    },
-    {
-      slug: "set-velocity-at-angle",
-      title: "set velocity at angle",
-      blockId: "spriteutilextsetspeedanglefrom",
-      blockString: "set $target velocity at angle $angleInRadians speed $speed",
-      group: "Sprite",
-      weight: 60,
-      problem:
-        "You know the direction and speed you want a sprite to move in, but Arcade's built-in blocks only let you set vx and vy separately.",
-      whatItDoes:
-        "Sets a sprite's velocity so it moves at the given speed in the given direction (an angle in radians).",
-      parameters: [
-        { name: "target", type: "Sprite", default: "mySprite", meaning: "The sprite to move" },
-        { name: "angleInRadians", type: "number", meaning: "The direction of travel" },
-        { name: "speed", type: "number", meaning: "How fast to move, in pixels per second" },
-      ],
-      example: `${spriteSetup}
-spriteutils.setVelocityAtAngle(mySprite, spriteutils.angleFrom(mySprite, myEnemy), 100)`,
-    },
-    {
-      slug: "heading",
+      slug: "velocity-angle",
       title: "velocity angle",
       blockId: "spriteutilheading",
       blockString: "$sprite velocity angle",
       group: "Sprite",
       weight: 75,
-      problem:
-        "You want to rotate a sprite's image to face the direction it's actually moving, but you only have its velocity.",
-      whatItDoes: "Returns the angle of a sprite's current movement, in radians.",
+      problem: "You want an arrow or spaceship sprite to point directly in the direction it is flying across the screen.",
+      whatItDoes: "Returns the current movement angle of a sprite in radians based on its horizontal (vx) and vertical (vy) velocities.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to check" },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The moving sprite whose heading angle you want to get." },
       ],
-      returns: { type: "number", meaning: "The angle of movement in radians." },
-      example: `${spriteSetup}
-let direction = spriteutils.heading(mySprite)
-console.log(direction)`,
+      returns: { type: "number", meaning: "The angle of motion in radians." },
+      example: `let projectile = sprites.create(img\`.\`, SpriteKind.Projectile)
+projectile.setVelocity(50, 50)
+let angle = spriteutils.heading(projectile)`,
     },
     {
       slug: "speed",
@@ -135,203 +71,216 @@ console.log(direction)`,
       blockString: "$sprite speed",
       group: "Sprite",
       weight: 73,
-      problem:
-        "You want to know how fast a sprite is currently moving overall, not just its horizontal or vertical velocity.",
-      whatItDoes: "Returns a sprite's scalar speed in pixels per second, combining its vx and vy.",
+      problem: "You want to display a speedometer in a racing game or play a tire screech effect whenever the player travels faster than 80 pixels per second.",
+      whatItDoes: "Calculates the total scalar speed of a sprite in pixels per second by combining its x and y velocities.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to check" },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite whose overall speed you want to check." },
       ],
-      returns: { type: "number", meaning: "The speed in pixels per second." },
-      example: `${spriteSetup}
-let currentSpeed = spriteutils.speed(mySprite)
-console.log(currentSpeed)`,
+      returns: { type: "number", meaning: "The total speed in pixels per second." },
+      example: `let racer = sprites.create(img\`.\`, SpriteKind.Player)
+racer.setVelocity(60, 80)
+let currentSpeed = spriteutils.speed(racer)`,
     },
     {
-      slug: "move-to",
-      title: "move to",
+      slug: "move-over-time",
+      title: "move over time",
       blockId: "spriteutilmoveto",
       blockString: "$sprite move to $location over $time ms||and pause $doPause",
       group: "Sprite",
       weight: 55,
-      problem:
-        "You want a sprite to glide smoothly to a specific spot over a set amount of time, without hand-writing timers or velocity math.",
-      whatItDoes:
-        "Moves a sprite to a location (a sprite, point, or tile location) over the given number of milliseconds. Optionally pauses your code until the move finishes. Only works for sprites without acceleration or friction.",
+      problem: "You want an NPC to walk smoothly from behind the counter to a doorway over exactly 2 seconds during a cutscene.",
+      whatItDoes: "Glides a sprite to a target location, point, or sprite over a specified duration in milliseconds. Only works for sprites without acceleration or friction; manually setting velocity cancels the move.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to move" },
-        { name: "location", type: "Sprite / Location / Point", meaning: "Where to move it to" },
-        { name: "time", type: "number", default: "100", meaning: "How long the move should take, in ms" },
-        { name: "doPause", type: "boolean", default: "false", meaning: "Optionally wait for the move to finish before continuing" },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite you want to move." },
+        { name: "location", type: "Sprite | tiles.Location | util.Point", meaning: "The target sprite, tile location, or point destination." },
+        { name: "time", type: "number", default: "100", meaning: "The travel time in milliseconds." },
+        { name: "doPause", type: "boolean", default: "false", meaning: "Whether to pause the game thread until the movement finishes." },
       ],
-      example: `${spriteSetup}
-spriteutils.moveTo(mySprite, spriteutils.point(80, 60), 1000)`,
+      example: `let npc = sprites.create(img\`.\`, SpriteKind.Player)
+let targetPoint = spriteutils.point(120, 80)
+spriteutils.moveTo(npc, targetPoint, 2000)`,
     },
     {
-      slug: "move-to-at-speed",
-      title: "move to at speed",
+      slug: "move-at-speed",
+      title: "move at speed",
       blockId: "spriteutilmovetoatspeed",
       blockString: "$sprite move to $location at speed $speed||and pause $doPause",
       group: "Sprite",
       weight: 53,
-      problem:
-        "You know how fast you want a sprite to travel, but not how long the trip should take, so `move to` isn't the right fit.",
-      whatItDoes:
-        "Moves a sprite to a location (a sprite, point, or tile location) at a fixed speed. Optionally pauses your code until the move finishes. Only works for sprites without acceleration or friction.",
+      problem: "You want a pursuing ghost or zombie to glide toward the player's current position at a steady pace of 40 pixels per second.",
+      whatItDoes: "Moves a sprite toward a target sprite, point, or tile location at a constant speed in pixels per second. Only works on sprites without acceleration or friction; manual velocity changes will cancel the movement.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to move" },
-        { name: "location", type: "Sprite / Location / Point", meaning: "Where to move it to" },
-        { name: "speed", type: "number", default: "100", meaning: "How fast to travel, in pixels per second" },
-        { name: "doPause", type: "boolean", default: "false", meaning: "Optionally wait for the move to finish before continuing" },
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite that will do the moving." },
+        { name: "location", type: "Sprite | tiles.Location | util.Point", meaning: "The target sprite, point, or tile location to travel toward." },
+        { name: "speed", type: "number", default: "100", meaning: "The travel speed in pixels per second." },
+        { name: "doPause", type: "boolean", default: "false", meaning: "Whether to pause code execution until the movement reaches the destination." },
       ],
-      example: `${spriteSetup}
-spriteutils.moveToAtSpeed(mySprite, spriteutils.point(80, 60), 100)`,
+      example: `let ghost = sprites.create(img\`.\`, SpriteKind.Enemy)
+let hero = sprites.create(img\`.\`, SpriteKind.Player)
+ghost.setPosition(10, 10)
+spriteutils.moveToAtSpeed(ghost, hero, 40)`,
     },
     {
-      slug: "get-sprites-within",
-      title: "get sprites of kind within distance",
+      slug: "get-all-sprites-of-kind-within-pixels",
+      title: "get all sprites of kind within pixels",
       blockString: "get all sprites of kind $kind within $distance pixels from $sprite",
       group: "Sprite",
       weight: 85,
-      problem:
-        "You need to find every enemy (or coin, or bullet) near the player—for example to check which ones are in range of an area attack.",
-      whatItDoes:
-        "Returns every sprite of a given kind within the given distance of a sprite, point, or tile location, sorted from nearest to farthest.",
+      problem: "You want an exploding grenade to damage all enemy sprites within a 50-pixel blast radius.",
+      whatItDoes: "Finds all sprites of a chosen kind within a specified distance from a sprite or location, returned in order from closest to farthest.",
       parameters: [
-        { name: "kind", type: "Sprite kind", meaning: "The kind of sprite to search for" },
-        { name: "distance", type: "number", default: "50", meaning: "The search radius, in pixels" },
-        { name: "sprite", type: "Sprite / Location / Point", default: "mySprite", meaning: "The center of the search" },
+        { name: "kind", type: "number", meaning: "The SpriteKind to search for (e.g. SpriteKind.Enemy)." },
+        { name: "distance", type: "number", default: "50", meaning: "The search radius in pixels." },
+        { name: "sprite", type: "Sprite | tiles.Location | util.Point", default: "mySprite", meaning: "The center point or sprite to measure from." },
       ],
-      returns: { type: "Sprite[]", meaning: "The matching sprites, nearest first." },
-      example: `${spriteSetup}
-let nearby = spriteutils.getSpritesWithin(SpriteKind.Enemy, 50, mySprite)
-console.log(nearby.length)`,
+      returns: { type: "Sprite[]", meaning: "An array of nearby sprites sorted from closest to farthest." },
+      example: `let hero = sprites.create(img\`.\`, SpriteKind.Player)
+let nearbyEnemies = spriteutils.getSpritesWithin(SpriteKind.Enemy, 50, hero)
+for (let enemy of nearbyEnemies) {
+    enemy.destroy()
+}`,
     },
     {
-      slug: "jump-impulse",
-      title: "jump impulse",
-      blockId: "spriteutiljumpimpulse",
-      blockString: "make $sprite jump $pixels pixels",
+      slug: "angle",
+      title: "angle",
+      blockId: "spriteutilextanglebw",
+      blockString: "angle from $a to $b",
+      group: "Sprite",
+      weight: 80,
+      problem: "You want a stationary enemy turret to aim its cannon directly toward where your hero is standing.",
+      whatItDoes: "Returns the angle in radians pointing from target A toward target B. Returns 0 if either target does not exist.",
+      parameters: [
+        { name: "a", type: "Sprite | tiles.Location | util.Point", default: "mySprite", meaning: "The origin sprite or position." },
+        { name: "b", type: "Sprite | tiles.Location | util.Point", default: "myEnemy", meaning: "The destination sprite or position to aim at." },
+      ],
+      returns: { type: "number", meaning: "The angle between the two objects in radians." },
+      example: `let turret = sprites.create(img\`.\`, SpriteKind.Enemy)
+let hero = sprites.create(img\`.\`, SpriteKind.Player)
+hero.setPosition(120, 80)
+let aimAngle = spriteutils.angleFrom(turret, hero)`,
+    },
+    {
+      slug: "place-angle-distance",
+      title: "place angle distance",
+      blockId: "spriteutilextplaceanglefrom",
+      blockString: "place $spriteToMove angle $angleInRadians distance $distance from $fromSprite",
       group: "Sprite",
       weight: 70,
-      problem:
-        "You want a platformer jump that reaches roughly the same height no matter how strong gravity is set to, instead of guessing a velocity by trial and error.",
-      whatItDoes:
-        "Gives a sprite an instant upward velocity, calculated from its current gravity (acceleration y), so it jumps to approximately the given height in pixels.",
+      problem: "You want a magic pet or shield orb to hover exactly 25 pixels away from your wizard sprite in a circle.",
+      whatItDoes: "Positions a sprite at a specified angle (in radians) and distance away from another sprite, point, or tile location.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to make jump" },
-        { name: "pixels", type: "number", default: "34", meaning: "The approximate jump height" },
+        { name: "spriteToMove", type: "Sprite", default: "myEnemy", meaning: "The sprite you want to reposition." },
+        { name: "angleInRadians", type: "number", meaning: "The angle relative to the center sprite in radians." },
+        { name: "distance", type: "number", meaning: "How far away to place the sprite in pixels." },
+        { name: "fromSprite", type: "Sprite | tiles.Location | util.Point", default: "mySprite", meaning: "The anchor sprite or location." },
       ],
-      example: `${spriteSetup}
-mySprite.ay = 200
-spriteutils.jumpImpulse(mySprite, 34)`,
+      example: `let hero = sprites.create(img\`.\`, SpriteKind.Player)
+let shield = sprites.create(img\`.\`, SpriteKind.Food)
+spriteutils.placeAngleFrom(shield, 0, 25, hero)`,
     },
     {
-      slug: "transform-sprite-image",
-      title: "apply transform to sprite image",
-      blockId: "spriteutiltransformspriteimage",
-      blockString: "apply $transform to $sprite image",
+      slug: "set-velocity-at-angle-speed",
+      title: "set velocity at angle speed",
+      blockId: "spriteutilextsetspeedanglefrom",
+      blockString: "set $target velocity at angle $angleInRadians speed $speed",
       group: "Sprite",
-      weight: 40,
-      problem:
-        "You want to flip or rotate a sprite's image—for example to face the other direction—without redrawing it by hand.",
-      whatItDoes:
-        "Flips or rotates a sprite's current image in place: horizontal flip, vertical flip, or a 90/180/270 degree clockwise rotation.",
+      weight: 60,
+      problem: "You want to launch an arrow or spell projectile in a specific direction at 120 pixels per second.",
+      whatItDoes: "Sets the horizontal (vx) and vertical (vy) velocities of a sprite so it moves at the given speed along a specific angle in radians.",
       parameters: [
-        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite to transform" },
-        { name: "transform", type: "ImageTransform", meaning: "flip horizontal, flip vertical, or rotate 90/180/270 degrees clockwise" },
+        { name: "target", type: "Sprite", default: "mySprite", meaning: "The sprite whose speed and direction will be set." },
+        { name: "angleInRadians", type: "number", meaning: "The travel direction in radians." },
+        { name: "speed", type: "number", meaning: "How fast the sprite should move in pixels per second." },
       ],
-      example: `${spriteSetup}
-spriteutils.transformSpriteImage(mySprite, spriteutils.ImageTransform.FlipHorizontal)`,
+      example: `let blast = sprites.create(img\`.\`, SpriteKind.Projectile)
+let angle = spriteutils.degreesToRadians(45)
+spriteutils.setVelocityAtAngle(blast, angle, 120)`,
     },
     {
-      slug: "on-sprite-update-interval",
-      title: "on sprite update interval",
+      slug: "on-sprite-update-every-ms",
+      title: "on sprite update every ms",
       blockId: "spriteutilonspriteupdateinterval",
       blockString: "on $target update $sprite every $interval ms",
       group: "Sprite",
       weight: 4,
-      problem:
-        "You want a sprite to do something repeatedly—like fire a projectile or check its health—without cluttering the main game update loop with your own timer.",
-      whatItDoes:
-        "Runs your code for a specific sprite on a repeating interval, in milliseconds.",
+      problem: "You want a boss monster to switch animation frames, shoot a projectile, or roar once every 2 seconds.",
+      whatItDoes: "Runs a custom code block on a specific target sprite repeatedly at a set interval in milliseconds.",
       parameters: [
-        { name: "target", type: "Sprite", default: "mySprite", meaning: "The sprite to run the handler for" },
-        { name: "interval", type: "number", default: "500", meaning: "How often to run, in ms" },
+        { name: "target", type: "Sprite", default: "mySprite", meaning: "The specific sprite to update." },
+        { name: "interval", type: "number", default: "500", meaning: "The delay between runs in milliseconds." },
+        { name: "callback", type: "(sprite: Sprite) => void", meaning: "The code block to run each interval." },
       ],
-      example: `${spriteSetup}
-spriteutils.onSpriteUpdateInterval(mySprite, 500, function (sprite) {
-    console.log("tick")
+      example: `let boss = sprites.create(img\`.\`, SpriteKind.Enemy)
+spriteutils.onSpriteUpdateInterval(boss, 2000, function (sprite) {
+    sprite.sayText("Roar!", 1000, false)
 })`,
     },
     {
-      slug: "on-sprite-kind-update-interval",
-      title: "on sprite kind update interval",
+      slug: "on-sprite-of-kind-update-every-ms",
+      title: "on sprite of kind update every ms",
       blockId: "spriteutilonspritekindupdateinterval",
       blockString: "on $sprite of kind $kind update every $interval ms",
       group: "Sprite",
       weight: 9,
-      problem:
-        "You want every enemy on screen to do something on a regular timer—like sync animations or take periodic damage—without writing a per-sprite timer for each one.",
-      whatItDoes:
-        "Runs your code for every sprite of a given kind on a repeating interval, in milliseconds.",
+      problem: "You want every enemy goblin in the dungeon to randomly change movement direction every 1000 milliseconds.",
+      whatItDoes: "Runs custom logic across every active sprite of a particular SpriteKind on a repeating timer.",
       parameters: [
-        { name: "kind", type: "Sprite kind", meaning: "The kind of sprite to run the handler for" },
-        { name: "interval", type: "number", default: "500", meaning: "How often to run, in ms" },
+        { name: "kind", type: "number", meaning: "The category of sprites to update (e.g. SpriteKind.Enemy)." },
+        { name: "interval", type: "number", default: "500", meaning: "The delay between executions in milliseconds." },
+        { name: "callback", type: "(sprite: Sprite) => void", meaning: "The code block run for each matching sprite." },
       ],
-      example: `spriteutils.onSpriteKindUpdateInterval(SpriteKind.Enemy, 500, function (sprite) {
-    console.log("tick")
+      example: `spriteutils.onSpriteKindUpdateInterval(SpriteKind.Enemy, 1000, function (enemy) {
+    enemy.vx = randint(-30, 30)
 })`,
     },
     {
-      slug: "radians-to-degrees",
-      title: "radians to degrees",
+      slug: "convert-radians-to-degrees",
+      title: "convert radians to degrees",
       blockId: "spriteutilextradtodeg",
       blockString: "convert $asRadians radians to degrees",
       group: "General",
       weight: 80,
-      problem:
-        "Arcade's math blocks work in radians, but degrees are usually easier for students to reason about when describing an angle.",
-      whatItDoes: "Converts a number from radians to degrees.",
+      problem: "You used trigonometry to calculate an angle in radians, but you want to display an easy-to-read compass bearing from 0 to 360 on the screen.",
+      whatItDoes: "Converts an angle from radians into standard degrees.",
       parameters: [
-        { name: "asRadians", type: "number", meaning: "The angle in radians" },
+        { name: "asRadians", type: "number", meaning: "The angle value measured in radians." },
       ],
-      returns: { type: "number", meaning: "The angle in degrees." },
-      example: `let degrees = spriteutils.radiansToDegrees(Math.PI)
-console.log(degrees)`,
+      returns: { type: "number", meaning: "The equivalent angle measured in degrees." },
+      example: `let deg = spriteutils.radiansToDegrees(3.14159)
+game.splash("Degrees: " + deg)`,
     },
     {
-      slug: "degrees-to-radians",
-      title: "degrees to radians",
+      slug: "convert-degrees-to-radians",
+      title: "convert degrees to radians",
       blockId: "spriteutilextdegtorad",
       blockString: "convert $asDegrees degrees to radians",
       group: "General",
       weight: 80,
-      problem:
-        "You want to think in degrees, but blocks like `angle from` or `set velocity at angle` need radians.",
-      whatItDoes: "Converts a number from degrees to radians.",
+      problem: "You want to launch a rocket at a 90-degree angle straight up, but velocity functions require angles in radians.",
+      whatItDoes: "Converts an angle measured in degrees into radians.",
       parameters: [
-        { name: "asDegrees", type: "number", meaning: "The angle in degrees" },
+        { name: "asDegrees", type: "number", meaning: "The angle value measured in degrees." },
       ],
-      returns: { type: "number", meaning: "The angle in radians." },
-      example: `let radians = spriteutils.degreesToRadians(180)
-console.log(radians)`,
+      returns: { type: "number", meaning: "The equivalent angle measured in radians." },
+      example: `let rad = spriteutils.degreesToRadians(90)
+let rocket = sprites.create(img\`.\`, SpriteKind.Projectile)
+spriteutils.setVelocityAtAngle(rocket, rad, 100)`,
     },
     {
-      slug: "create-renderable",
+      slug: "render-on-z-index",
       title: "render on z-index",
       blockId: "spriteutilextcreaterenderable",
       blockString: "render on z-index $index to $screen",
       group: "General",
       weight: 70,
-      problem:
-        "You want to draw something custom on the screen every frame—like a health bar or a minimap—layered correctly with sprites and backgrounds.",
-      whatItDoes:
-        "Registers a function that draws onto the screen image every frame, at the given z-index (layering order).",
+      problem: "You want to draw a custom health bar overlay or a laser sight across the entire screen right above the background but behind the sprites.",
+      whatItDoes: "Creates a continuous drawing callback that runs every frame at the designated z-index depth, letting you draw shapes or text directly onto the screen.",
       parameters: [
-        { name: "index", type: "number", meaning: "The z-index to draw at" },
+        { name: "index", type: "number", meaning: "The drawing layer priority (lower numbers draw behind higher numbers)." },
+        { name: "handler", type: "(screen: Image) => void", meaning: "The drawing callback receiving the screen image every frame." },
       ],
-      example: `spriteutils.createRenderable(scene.HUD_Z, function (screen) {
-    screen.print("HP: 100", 4, 4)
+      example: `spriteutils.createRenderable(50, function (screen) {
+    screen.drawLine(0, 0, 160, 120, 2)
 })`,
     },
     {
@@ -341,18 +290,17 @@ console.log(radians)`,
       blockString: "draw $src to $to at x $x y $y",
       group: "General",
       weight: 65,
-      problem:
-        "You want to stamp one image onto another (like an icon onto the screen) without the source image's background color covering what's underneath.",
-      whatItDoes:
-        "Draws src onto to, treating the source's transparent pixels as transparent, with its top-left corner at (x, y).",
+      problem: "You want to stamp a status badge or skull icon onto an inventory card without overwriting its background pixels.",
+      whatItDoes: "Draws a source image onto a destination image at specified coordinates, ignoring transparent pixels.",
       parameters: [
-        { name: "src", type: "Image", meaning: "The image to draw" },
-        { name: "to", type: "Image", default: "myImage", meaning: "The image to draw onto" },
-        { name: "x", type: "number", meaning: "Left position" },
-        { name: "y", type: "number", meaning: "Top position" },
+        { name: "src", type: "Image", meaning: "The image to draw." },
+        { name: "to", type: "Image", default: "myImage", meaning: "The destination image that receives the stamp." },
+        { name: "x", type: "number", meaning: "The horizontal pixel coordinate on the destination image." },
+        { name: "y", type: "number", meaning: "The vertical pixel coordinate on the destination image." },
       ],
-      example: `let myImage = image.create(160, 120)
-spriteutils.drawTransparentImage(img\`.\`, myImage, 10, 10)`,
+      example: `let canvas = image.create(64, 64)
+let icon = img\`.\`
+spriteutils.drawTransparentImage(icon, canvas, 10, 10)`,
     },
     {
       slug: "draw-circle",
@@ -361,18 +309,17 @@ spriteutils.drawTransparentImage(img\`.\`, myImage, 10, 10)`,
       blockString: "draw circle in $to at cx $cx cy $cy radius $r color $col",
       group: "General",
       weight: 64,
-      problem:
-        "You want to draw a circle outline—for a radar ping, a target reticle, or a simple UI element—without doing the math yourself.",
-      whatItDoes: "Draws the outline of a circle onto an image at the given center and radius.",
+      problem: "You want to draw a ring outline representing a radar pulse or target crosshair onto an image.",
+      whatItDoes: "Draws a hollow circle outline with a specified radius and color centered at (cx, cy) on an image.",
       parameters: [
-        { name: "to", type: "Image", default: "myImage", meaning: "The image to draw onto" },
-        { name: "cx", type: "number", default: "80", meaning: "Center x (0-160)" },
-        { name: "cy", type: "number", default: "60", meaning: "Center y (0-120)" },
-        { name: "r", type: "number", default: "5", meaning: "Radius (0-40)" },
-        { name: "col", type: "color index", default: "3", meaning: "The color to draw with" },
+        { name: "to", type: "Image", default: "myImage", meaning: "The target image to draw on." },
+        { name: "cx", type: "number", default: "80", meaning: "The horizontal center point of the circle." },
+        { name: "cy", type: "number", default: "60", meaning: "The vertical center point of the circle." },
+        { name: "r", type: "number", default: "5", meaning: "The radius of the circle in pixels." },
+        { name: "col", type: "number", default: "3", meaning: "The color index (1-15) for the outline." },
       ],
-      example: `let myImage = image.create(160, 120)
-spriteutils.drawCircle(myImage, 80, 60, 5, 3)`,
+      example: `let canvas = image.create(160, 120)
+spriteutils.drawCircle(canvas, 80, 60, 15, 7)`,
     },
     {
       slug: "fill-circle",
@@ -381,34 +328,32 @@ spriteutils.drawCircle(myImage, 80, 60, 5, 3)`,
       blockString: "fill circle in $to at cx $cx cy $cy radius $r color $col",
       group: "General",
       weight: 63,
-      problem:
-        "You want a solid, filled circle—for example to represent an explosion, a shield, or a highlighted area—instead of just an outline.",
-      whatItDoes: "Draws a filled circle onto an image at the given center and radius.",
+      problem: "You want to draw a round solid orb, glowing coin, or minimap dot directly onto an image canvas.",
+      whatItDoes: "Draws a solid filled circle with a given radius and color centered at (cx, cy) on an image.",
       parameters: [
-        { name: "to", type: "Image", default: "myImage", meaning: "The image to draw onto" },
-        { name: "cx", type: "number", default: "80", meaning: "Center x (0-160)" },
-        { name: "cy", type: "number", default: "60", meaning: "Center y (0-120)" },
-        { name: "r", type: "number", default: "5", meaning: "Radius (0-40)" },
-        { name: "col", type: "color index", default: "3", meaning: "The color to fill with" },
+        { name: "to", type: "Image", default: "myImage", meaning: "The target image to draw on." },
+        { name: "cx", type: "number", default: "80", meaning: "The horizontal center of the circle." },
+        { name: "cy", type: "number", default: "60", meaning: "The vertical center of the circle." },
+        { name: "r", type: "number", default: "5", meaning: "The radius of the circle in pixels." },
+        { name: "col", type: "number", default: "3", meaning: "The color index (1-15) to fill the circle with." },
       ],
-      example: `let myImage = image.create(160, 120)
-spriteutils.fillCircle(myImage, 80, 60, 5, 3)`,
+      example: `let canvas = image.create(160, 120)
+spriteutils.fillCircle(canvas, 80, 60, 10, 5)`,
     },
     {
-      slug: "set-console-overlay",
+      slug: "console-overlay",
       title: "console overlay",
       blockId: "spriteutilextsetconsolevisible",
       blockString: "console overlay $on",
       group: "General",
       weight: 60,
-      problem:
-        "You're using console.log to debug your game, but the console output isn't visible on the game screen itself.",
-      whatItDoes: "Turns the on-screen console overlay on or off.",
+      problem: "You are testing your game and want to see debug messages printed on top of the action without switching screens.",
+      whatItDoes: "Toggles whether text logged with console.log shows as an overlay right on top of the Arcade display.",
       parameters: [
-        { name: "on", type: "boolean", meaning: "Whether the overlay should be visible" },
+        { name: "on", type: "boolean", meaning: "True to show the console overlay on screen, or false to hide it." },
       ],
       example: `spriteutils.setConsoleOverlay(true)
-console.log("hello!")`,
+console.log("Debugging game...")`,
     },
     {
       slug: "set-life-image",
@@ -417,121 +362,175 @@ console.log("hello!")`,
       blockString: "set life image $im",
       group: "General",
       weight: 55,
-      problem:
-        "The default heart icon for the life counter doesn't fit your game's theme, and you want a custom icon instead.",
-      whatItDoes: "Sets the icon used by the built-in life/health display.",
+      problem: "You want your player's life display to show custom shields or batteries instead of standard red hearts.",
+      whatItDoes: "Replaces the default heart icon shown in the player life HUD with a custom image.",
       parameters: [
-        { name: "im", type: "Image", meaning: "The icon to use for each life" },
+        { name: "im", type: "Image", meaning: "A small icon image used to represent one remaining life." },
       ],
-      example: `spriteutils.setLifeImage(img\`.\`)`,
+      example: `let shieldIcon = img\`
+. . 7 7 7 . .
+. 7 7 7 7 7 .
+. 7 7 7 7 7 .
+. . 7 7 7 . .
+. . . 7 . . .
+\`
+spriteutils.setLifeImage(shieldIcon)`,
     },
     {
-      slug: "round-with-precision",
-      title: "round with precision",
+      slug: "life-image",
+      title: "life image",
+      blockId: "life_image_picker",
+      blockString: "%img",
+      group: "Create",
+      weight: 100,
+      problem: "You want to pick a custom life icon from a 7x8 pixel editor in the block workspace.",
+      whatItDoes: "Returns the provided 7x8 pixel life image from the editor picker.",
+      parameters: [
+        { name: "img", type: "Image", meaning: "The chosen 7x8 life icon." },
+      ],
+      returns: { type: "Image", meaning: "The selected icon image." },
+      example: "let myLife = spriteutils._lifeImage(img`.`)",
+    },
+    {
+      slug: "round-to-decimal-places",
+      title: "round to decimal places",
       blockId: "spriteutilextroundwithprecision",
       blockString: "round $x to $digitsAfterDecimal decimal places",
       group: "General",
       weight: 50,
-      problem:
-        "You want to show a score or measurement with a fixed number of decimal places (like \"3.14\") instead of a long, messy decimal.",
-      whatItDoes: "Rounds a number to a given number of digits after the decimal point and returns it as text.",
+      problem: "You want to display a speedrun timer or distance score like 12.34 without long, messy decimals like 12.341592.",
+      whatItDoes: "Rounds a decimal number to a specified number of decimal places and formats it as a neat string, padding with zeroes if needed.",
       parameters: [
-        { name: "x", type: "number", default: "3.14159", meaning: "The number to round" },
-        { name: "digitsAfterDecimal", type: "number", default: "2", meaning: "How many decimal digits to keep" },
+        { name: "x", type: "number", default: "3.14159", meaning: "The number to round." },
+        { name: "digitsAfterDecimal", type: "number", default: "2", meaning: "How many digits to keep after the decimal point." },
       ],
-      returns: { type: "string", meaning: "The rounded value, formatted with the requested number of digits." },
-      example: `let rounded = spriteutils.roundWithPrecision(3.14159, 2)
-console.log(rounded)`,
+      returns: { type: "string", meaning: "The rounded number as text." },
+      example: `let timeText = spriteutils.roundWithPrecision(4.5678, 2)
+game.splash("Time: " + timeText)`,
     },
     {
-      slug: "add-event-handler",
-      title: "run code before/after engine step",
+      slug: "run-code-game-engine",
+      title: "run code game engine",
       blockId: "spriteutiladdeventhandler",
       blockString: "run code $modifier game engine $priority",
       group: "General",
       weight: 10,
-      problem:
-        "You need your code to run at a precise point in Arcade's frame—right before physics runs, or right after sprites render—rather than whenever `game.onUpdate` happens to fire.",
-      whatItDoes:
-        "Registers code to run immediately before or after one of the engine's built-in update steps (like physics or rendering).",
+      problem: "You want custom code to execute right before physics steps run or right after sprites finish rendering.",
+      whatItDoes: "Inserts a callback function before or after a specific internal step of the MakeCode Arcade game engine loop.",
       parameters: [
-        { name: "modifier", type: "UpdatePriorityModifier", meaning: "before or after" },
-        { name: "priority", type: "UpdatePriority", meaning: "Which engine step to hook into (e.g. physics, rendering sprites)" },
+        { name: "modifier", type: "UpdatePriorityModifier", meaning: "Whether to run Before or After the chosen engine step." },
+        { name: "priority", type: "UpdatePriority", meaning: "The engine phase to hook into (e.g. Physics, Animation, RenderSprites)." },
+        { name: "callback", type: "() => void", meaning: "The code to execute during that phase." },
       ],
-      example: `spriteutils.addEventHandler(spriteutils.UpdatePriorityModifier.After, spriteutils.UpdatePriority.Physics, function () {
-    console.log("physics just ran")
+      example: `spriteutils.addEventHandler(spriteutils.UpdatePriorityModifier.Before, spriteutils.UpdatePriority.Physics, function () {
+    console.log("About to run physics!")
 })`,
     },
     {
-      slug: "consts",
-      title: "math constant",
+      slug: "make-jump-pixels",
+      title: "make jump pixels",
+      blockId: "spriteutiljumpimpulse",
+      blockString: "make $sprite jump $pixels pixels",
+      group: "Sprite",
+      weight: 70,
+      problem: "You are building a platformer and want your hero to jump exactly 40 pixels high regardless of what gravity value you set.",
+      whatItDoes: "Applies an instant vertical velocity burst calculated from the sprite's vertical acceleration (ay) so it jumps up approximately the given number of pixels.",
+      parameters: [
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite that should perform the jump." },
+        { name: "pixels", type: "number", default: "34", meaning: "The jump height in pixels." },
+      ],
+      example: `let hero = sprites.create(img\`.\`, SpriteKind.Player)
+hero.ay = 300
+controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
+    spriteutils.jumpImpulse(hero, 40)
+})`,
+    },
+    {
+      slug: "math-constants",
+      title: "math constants",
       blockId: "spriteutilmathconsts",
       blockString: "$constType",
       group: "General",
       weight: 10,
-      problem:
-        "You need a mathematical constant like π or e in a calculation without typing out a long decimal from memory.",
-      whatItDoes: "Returns a common mathematical constant: NaN, π, e, LN2, LN10, √1/2, or √2.",
+      problem: "You need accurate constants like π (pi) or the square root of 2 to calculate circle areas or geometry formulas.",
+      whatItDoes: "Returns special mathematical constant values like Pi, e, natural logs, or square roots.",
       parameters: [
-        { name: "constType", type: "Consts", meaning: "Which constant to return" },
+        { name: "constType", type: "spriteutils.Consts", meaning: "The math constant to retrieve (such as Pi or SQRT2)." },
       ],
-      returns: { type: "number", meaning: "The value of the selected constant." },
-      example: `let pi = spriteutils.consts(spriteutils.Consts.Pi)
-console.log(pi)`,
+      returns: { type: "number", meaning: "The numeric value of the chosen constant." },
+      example: `let piVal = spriteutils.consts(spriteutils.Consts.Pi)
+let circumference = 2 * piVal * 10`,
     },
     {
-      slug: "null-consts",
-      title: "null-like constant",
+      slug: "null-constants",
+      title: "null constants",
       blockId: "spriteutilnullconsts",
       blockString: "$constType",
       group: "General",
       weight: 10,
-      problem:
-        "Blocks don't normally have a way to produce the special values `undefined` or `null` directly.",
-      whatItDoes: "Returns either `undefined` or `null`, for the rare cases blocks-only projects need one of these values.",
+      problem: "You want to reset a sprite reference variable or check if an optional property has not been defined yet.",
+      whatItDoes: "Returns the special JavaScript empty values undefined or null.",
       parameters: [
-        { name: "constType", type: "NullConsts", meaning: "undefined or null" },
+        { name: "constType", type: "spriteutils.NullConsts", meaning: "Either Undefined or Null." },
       ],
-      returns: { type: "undefined", meaning: "The selected null-like value." },
-      example: `let nothing = spriteutils.nullConsts(spriteutils.NullConsts.Undefined)
-console.log(nothing)`,
-    },
-    {
-      slug: "point",
-      title: "point (x, y)",
-      blockId: "spriteutilpoint",
-      blockString: "x $x y $y",
-      group: "General",
-      weight: 1,
-      problem:
-        "Several blocks in this extension (like `move to` or `place angle from`) need a plain location, not a sprite, but Arcade doesn't have a simple built-in \"point\" value.",
-      whatItDoes: "Creates a reusable point value at the given x, y coordinates.",
-      parameters: [
-        { name: "x", type: "number", meaning: "X coordinate" },
-        { name: "y", type: "number", meaning: "Y coordinate" },
-      ],
-      returns: { type: "util.Point", meaning: "A point that can be used anywhere a location is expected." },
-      example: `let target = spriteutils.point(80, 60)
-console.log(target.x)`,
+      returns: { type: "undefined", meaning: "The undefined or null reference value." },
+      example: `let target = spriteutils.nullConsts(spriteutils.NullConsts.Undefined)
+if (target == undefined) {
+    console.log("Target is empty")
+}`,
     },
     {
       slug: "pos",
-      title: "x, y (deprecated)",
+      title: "pos",
       blockId: "spriteutilpos",
       blockString: "x $x y $y",
       group: "General",
       weight: 1,
       deprecated: true,
-      problem: "Older projects used `pos` to create a location value.",
-      whatItDoes:
-        "Deprecated. Creates a location value at the given x, y coordinates. Use `point` instead for new projects.",
+      problem: "You are maintaining an older project that creates coordinate position objects for sprite movement.",
+      whatItDoes: "Creates a coordinate position with x and y values. Note: This function is deprecated; use point() instead.",
       parameters: [
-        { name: "x", type: "number", meaning: "X coordinate" },
-        { name: "y", type: "number", meaning: "Y coordinate" },
+        { name: "x", type: "number", meaning: "The horizontal pixel position." },
+        { name: "y", type: "number", meaning: "The vertical pixel position." },
       ],
-      returns: { type: "Position", meaning: "A location value (extends util.Point)." },
-      example: `let target = spriteutils.point(80, 60)
-console.log(target.x)`,
+      returns: { type: "Position", meaning: "A legacy Position object." },
+      example: "let p = spriteutils.pos(40, 60)",
     },
+    {
+      slug: "point",
+      title: "point",
+      blockId: "spriteutilpoint",
+      blockString: "x $x y $y",
+      group: "General",
+      weight: 1,
+      problem: "You want to supply a specific (x, y) target coordinate to a distance or movement function without needing an invisible dummy sprite.",
+      whatItDoes: "Creates a 2D Point object with x and y coordinates that can be passed into functions expecting a destination or location.",
+      parameters: [
+        { name: "x", type: "number", meaning: "The x coordinate in pixels." },
+        { name: "y", type: "number", meaning: "The y coordinate in pixels." },
+      ],
+      returns: { type: "util.Point", meaning: "A 2D point object with x and y values." },
+      example: `let dest = spriteutils.point(80, 60)
+let hero = sprites.create(img\`.\`, SpriteKind.Player)
+spriteutils.moveTo(hero, dest, 1000)`,
+    },
+    {
+      slug: "apply-transform-to-sprite-image",
+      title: "apply transform to sprite image",
+      blockId: "spriteutiltransformspriteimage",
+      blockString: "apply $transform to $sprite image",
+      group: "Sprite",
+      weight: 40,
+      problem: "You want your player sprite to flip facing left when pressing the left arrow, or rotate upside down when gravity inverts.",
+      whatItDoes: "Applies an image transformation directly to a sprite's artwork, including flipping horizontally or vertically, or rotating clockwise by 90, 180, or 270 degrees.",
+      parameters: [
+        { name: "sprite", type: "Sprite", default: "mySprite", meaning: "The sprite whose image should be transformed." },
+        { name: "transform", type: "ImageTransform", meaning: "The flip or rotation operation to apply." },
+      ],
+      example: `let hero = sprites.create(img\`.\`, SpriteKind.Player)
+controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
+    spriteutils.transformSpriteImage(hero, spriteutils.ImageTransform.FlipHorizontal)
+})`,
+    }
   ],
 };
