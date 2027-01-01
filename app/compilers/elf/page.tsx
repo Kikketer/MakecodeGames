@@ -3,9 +3,9 @@ import Link from "next/link";
 import ElfCompiler from "./elf-compiler";
 
 export const metadata: Metadata = {
-  title: "PNG → Raspberry Pi ELF Compiler — MakeCode Games",
+  title: "Compile to Raspberry Pi ELF — MakeCode Games",
   description:
-    "The easy way to compile a MakeCode Arcade PNG export into a Raspberry Pi ELF binary with 4-player GPIO support.",
+    "Compile a MakeCode Arcade share link or PNG export into a Raspberry Pi ELF binary with 4-player GPIO support.",
 };
 
 export const maxDuration = 300;
@@ -22,11 +22,11 @@ export default function ElfPage() {
             ← All compilers
           </Link>
           <h1 className="mt-2 font-sans text-2xl font-bold text-makecode-yellow">
-            PNG → Raspberry Pi ELF Compiler
+            Compile to Raspberry Pi ELF
           </h1>
           <p className="mt-1 font-sans text-sm text-makecode-tan">
-            Upload a MakeCode Arcade PNG export to compile a Raspberry Pi ELF
-            binary. This is the easy way to get 4-player input support over GPIO
+            Paste a MakeCode Arcade share link or upload a PNG export to compile a
+            Raspberry Pi ELF binary. This is the easy way to get 4-player input support over GPIO
             on a Raspberry Pi.
           </p>
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
-import GamePreview from "@/app/compilers/png-to-js/game-preview";
+import GamePreview from "@/app/compilers/js/game-preview";
 import { useTurnstile } from "@/lib/use-turnstile";
 import { makeCodeCompiledJsUrl, parseMakeCodeShareId, rewriteGameJsRuntimeMeta } from "@/lib/share-game-js";
 

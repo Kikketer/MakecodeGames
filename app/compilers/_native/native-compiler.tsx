@@ -3,6 +3,8 @@
 import { useState, useRef, useCallback } from "react";
 import ArchInstructions from "./arch-instructions";
 import { useTurnstile } from "@/lib/use-turnstile";
+import { validateCompilerSource } from "../compiler-source";
+import ShareUrlInput from "../share-url-input";
 
 type Status = "idle" | "uploading" | "done" | "error";
 export type Arch = "x86-64" | "arm64" | "win64";
@@ -37,6 +39,7 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
   const [result, setResult] = useState<CompileResult | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [shareUrl, setShareUrl] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -51,10 +54,16 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
   };
 
   const compile = useCallback(
-    async (file: File) => {
+    async (file: File | null, shareLink: string) => {
       if (status === "uploading") return;
       if (!turnstile.ready) {
         appendLog(["Please complete the human verification first."]);
+        setStatus("error");
+        return;
+      }
+      const source = validateCompilerSource(file, shareLink);
+      if (!source.ok) {
+        appendLog([source.error]);
         setStatus("error");
         return;
       }
@@ -63,11 +72,19 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
       setResult(null);
 
       const form = new FormData();
-      form.append("png", file);
+      if (file) {
+        form.append("png", file);
+      } else {
+        form.append("shareUrl", source.shareUrl);
+      }
       form.append("arch", arch);
       if (turnstile.token) form.append("turnstileToken", turnstile.token);
 
-      appendLog([`Uploading ${file.name} (${(file.size / 1024).toFixed(1)} KB) for ${arch}...`]);
+      appendLog([
+        file
+          ? `Uploading ${file.name} (${(file.size / 1024).toFixed(1)} KB) for ${arch}...`
+          : `Fetching the MakeCode share project for ${arch}...`,
+      ]);
 
       try {
         const response = await fetch("/api/compile-native", { method: "POST", body: form });
@@ -131,6 +148,7 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
     setLog([]);
     setResult(null);
     setPendingFile(null);
+    setShareUrl("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -139,6 +157,14 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
   return (
     <div className="flex w-full max-w-xl flex-col gap-6">
       <ArchInstructions arch={arch} />
+
+      <ShareUrlInput value={shareUrl} onChange={setShareUrl} disabled={busy} />
+
+      <div className="flex items-center gap-3 font-sans text-xs font-bold uppercase text-makecode-tan">
+        <span className="h-0.5 flex-1 bg-makecode-tan" />
+        or use a PNG export
+        <span className="h-0.5 flex-1 bg-makecode-tan" />
+      </div>
 
       <div
         className={[
@@ -159,7 +185,7 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
             ? "Compiling…"
             : pendingFile
               ? pendingFile.name
-              : "Drop a .png file here, or click to browse"}
+              : "Drop a MakeCode Arcade PNG export here, or click to browse"}
         </p>
         <input
           ref={fileInputRef}
@@ -174,8 +200,8 @@ export default function NativeCompiler({ arch }: { arch: Arch }) {
 
       {status !== "done" && (
         <button
-          onClick={() => pendingFile && void compile(pendingFile)}
-          disabled={busy || !pendingFile || !turnstile.ready}
+          onClick={() => void compile(pendingFile, shareUrl)}
+          disabled={busy || (!pendingFile && !shareUrl.trim()) || !turnstile.ready}
           className="rounded-lg border-4 border-makecode-black bg-makecode-cyan py-2 px-4 font-sans text-sm font-bold text-makecode-black transition-colors hover:bg-makecode-yellow disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? "Compiling…" : "Compile"}
