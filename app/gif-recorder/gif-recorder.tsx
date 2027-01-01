@@ -178,8 +178,12 @@ export default function GifRecorder() {
     try {
       const response = await fetch("/api/compile-js", { method: "POST", body: form });
       if (!response.ok) {
-        const body = (await response.json()) as { error?: string };
-        throw new Error(body.error ?? `PNG compile failed with HTTP ${response.status}`);
+        let message = `PNG compile failed with HTTP ${response.status}`;
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body.error) message = body.error;
+        } catch {}
+        throw new Error(message);
       }
       const projectName = response.headers.get("X-Project-Name") ?? file.name.replace(/\.png$/i, "");
       loadCompiledCode(await response.text(), projectName);
