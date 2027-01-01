@@ -3,13 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import GamePreview from "@/app/compilers/png-to-js/game-preview";
+import { useTurnstile } from "@/lib/use-turnstile";
+import { makeCodeCompiledJsUrl, parseMakeCodeShareId, rewriteGameJsRuntimeMeta } from "@/lib/share-game-js";
 
 const GIF_WIDTH = 320;
 const GIF_HEIGHT = 240;
 const FPS = 12;
 const DURATION_MS = 6000;
 
-type Phase = "idle" | "ready" | "recording" | "encoding" | "done" | "error";
+type Phase = "idle" | "loading" | "ready" | "recording" | "encoding" | "done" | "error";
+
+interface ArcadeVersion {
+  simulator: string;
+  simUrl: string;
+  cdnUrl: string;
+  targetVersion: string;
+}
 
 function getGameCanvas(iframe: HTMLIFrameElement | null): HTMLCanvasElement {
   const canvas = iframe?.contentDocument?.querySelector<HTMLCanvasElement>("#game-screen");
@@ -91,14 +100,36 @@ async function encodeGif(frames: ImageData[]): Promise<Uint8Array> {
   return gif.bytes();
 }
 
+function isPngFile(file: File): boolean {
+  return file.name.toLowerCase().endsWith(".png") || file.type === "image/png";
+}
+
+function isJsFile(file: File): boolean {
+  return file.name.toLowerCase().endsWith(".js") || file.type.includes("javascript");
+}
+
 export default function GifRecorder() {
+  const turnstile = useTurnstile();
   const [phase, setPhase] = useState<Phase>("idle");
   const [jsCode, setJsCode] = useState("");
   const [sourceName, setSourceName] = useState("game");
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [loadingMessage, setLoadingMessage] = useState("");
+  const [arcadeVersion, setArcadeVersion] = useState<ArcadeVersion | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    fetch("/arcade-version.json")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setArcadeVersion(data as ArcadeVersion);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -106,30 +137,127 @@ export default function GifRecorder() {
     };
   }, [downloadUrl]);
 
-  const loadFile = async (file: File | null | undefined) => {
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".js")) {
-      setError("Choose a standalone .js file exported by the PNG → Game.js compiler.");
-      setPhase("error");
+  const clearDownload = () => {
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    setDownloadUrl(null);
+  };
+
+  const loadCompiledCode = (code: string, name: string) => {
+    clearDownload();
+    setError(null);
+    setSourceName(name.replace(/[^a-zA-Z0-9_-]/g, "_") || "game");
+    setJsCode(code);
+    setPhase("ready");
+    setLoadingMessage("");
+  };
+
+  const failLoad = (message: string) => {
+    setError(message);
+    setPhase("error");
+    setLoadingMessage("");
+  };
+
+  const compilePng = async (file: File) => {
+    if (!turnstile.ready) {
+      failLoad("Complete the human verification before compiling a PNG.");
       return;
     }
 
-    if (downloadUrl) {
-      URL.revokeObjectURL(downloadUrl);
-      setDownloadUrl(null);
-    }
+    setPhase("loading");
+    setLoadingMessage(`Compiling ${file.name} to standalone JavaScript…`);
     setError(null);
-    setSourceName(file.name.replace(/\.js$/i, ""));
-    setJsCode(await file.text());
-    setPhase("ready");
+
+    const form = new FormData();
+    form.append("png", file);
+    if (turnstile.token) form.append("turnstileToken", turnstile.token);
+    if (arcadeVersion) {
+      form.append("simUrl", new URL(arcadeVersion.simUrl, window.location.origin).toString());
+      form.append("cdnUrl", new URL(arcadeVersion.cdnUrl, window.location.origin).toString());
+    }
+
+    try {
+      const response = await fetch("/api/compile-js", { method: "POST", body: form });
+      if (!response.ok) {
+        const body = (await response.json()) as { error?: string };
+        throw new Error(body.error ?? `PNG compile failed with HTTP ${response.status}`);
+      }
+      const projectName = response.headers.get("X-Project-Name") ?? file.name.replace(/\.png$/i, "");
+      loadCompiledCode(await response.text(), projectName);
+    } catch (compileError) {
+      failLoad(compileError instanceof Error ? compileError.message : String(compileError));
+    } finally {
+      turnstile.reset();
+    }
+  };
+
+  const loadFile = async (file: File) => {
+    if (isJsFile(file)) {
+      loadCompiledCode(await file.text(), file.name.replace(/\.js$/i, ""));
+      return;
+    }
+    if (isPngFile(file)) {
+      await compilePng(file);
+      return;
+    }
+    failLoad("Choose a MakeCode Arcade PNG or a standalone .js file.");
+  };
+
+  const loadShareUrl = async () => {
+    const shareId = parseMakeCodeShareId(shareUrl);
+    if (!shareId) {
+      failLoad("Enter a valid arcade.makecode.com or makecode.com share URL.");
+      return;
+    }
+
+    setPhase("loading");
+    setLoadingMessage("Downloading the compiled share project…");
+    setError(null);
+
+    try {
+      const response = await fetch(makeCodeCompiledJsUrl(shareId));
+      if (!response.ok) throw new Error(`MakeCode returned HTTP ${response.status} for that share project.`);
+      const payload = (await response.json()) as { js?: unknown };
+      if (typeof payload.js !== "string" || !payload.js) {
+        throw new Error("MakeCode did not return compiled JavaScript for that share project.");
+      }
+
+      const code = arcadeVersion
+        ? rewriteGameJsRuntimeMeta(payload.js, {
+            cdnUrl: new URL(arcadeVersion.cdnUrl, window.location.origin).toString(),
+            targetVersion: arcadeVersion.targetVersion,
+          })
+        : payload.js;
+      loadCompiledCode(code, shareId);
+    } catch (shareError) {
+      failLoad(shareError instanceof Error ? shareError.message : String(shareError));
+    }
+  };
+
+  const loadSelectedSource = async () => {
+    if (phase === "loading") return;
+    if (shareUrl.trim() && selectedFile) {
+      failLoad("Use either a share URL or a file, not both.");
+      return;
+    }
+    if (shareUrl.trim()) {
+      await loadShareUrl();
+      return;
+    }
+    if (selectedFile) {
+      await loadFile(selectedFile);
+      return;
+    }
+    failLoad("Paste a share URL or choose a PNG/.js file first.");
   };
 
   const reset = () => {
-    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    setDownloadUrl(null);
+    clearDownload();
     setJsCode("");
     setSourceName("game");
     setError(null);
+    setShareUrl("");
+    setSelectedFile(null);
+    setLoadingMessage("");
     setPhase("idle");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -150,7 +278,7 @@ export default function GifRecorder() {
       setPhase("encoding");
       const bytes = await encodeGif(frames);
       const blob = new Blob([bytes.buffer as ArrayBuffer], { type: "image/gif" });
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      clearDownload();
       setDownloadUrl(URL.createObjectURL(blob));
       setPhase("done");
     } catch (captureError) {
@@ -159,44 +287,77 @@ export default function GifRecorder() {
     }
   };
 
-  const busy = phase === "recording" || phase === "encoding";
+  const busy = phase === "loading" || phase === "recording" || phase === "encoding";
+  const pngNeedsVerification = selectedFile !== null && isPngFile(selectedFile) && !shareUrl.trim();
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-sans text-2xl font-bold text-makecode-yellow">Extension cover-art recorder</h1>
         <p className="mt-1 font-sans text-sm text-makecode-tan">
-          Hidden client-side utility: load a standalone game.js file, play to the moment you want to capture, press record,
-          then keep playing while the next six seconds become a 320×240 GIF.
+          Hidden client-side utility: paste a MakeCode share URL or provide an Arcade PNG, play to the moment you want
+          to capture, then record six seconds as a 320×240 GIF. Existing standalone .js files still work.
         </p>
       </div>
 
       <div className="rounded-xl border-4 border-makecode-yellow bg-makecode-blue p-5 shadow-[4px_4px_0_#000000]">
         {!jsCode ? (
-          <div
-            className="cursor-pointer rounded-lg border-4 border-dashed border-makecode-black bg-makecode-white p-10 text-center hover:border-makecode-teal"
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              void loadFile(event.dataTransfer.files[0]);
-            }}
-          >
-            <p className="font-sans text-sm font-bold text-makecode-brown">
-              Drop a standalone .js game here, or click to browse
-            </p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".js,text/javascript,application/javascript"
-              className="hidden"
-              onChange={(event) => void loadFile(event.target.files?.[0])}
-            />
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-sans text-sm font-bold text-makecode-white">MakeCode share URL</span>
+              <input
+                type="url"
+                value={shareUrl}
+                onChange={(event) => setShareUrl(event.target.value)}
+                placeholder="https://arcade.makecode.com/S12345-67890-12345-67890"
+                disabled={busy}
+                className="rounded-lg border-4 border-makecode-black bg-makecode-white px-3 py-2 font-mono text-sm text-makecode-black placeholder:text-makecode-tan disabled:opacity-50"
+              />
+            </label>
+
+            <div className="flex items-center gap-3 font-sans text-xs font-bold uppercase text-makecode-tan">
+              <span className="h-0.5 flex-1 bg-makecode-tan" />
+              or
+              <span className="h-0.5 flex-1 bg-makecode-tan" />
+            </div>
+
+            <div
+              className="cursor-pointer rounded-lg border-4 border-dashed border-makecode-black bg-makecode-white p-8 text-center hover:border-makecode-teal"
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                setSelectedFile(event.dataTransfer.files[0] ?? null);
+              }}
+            >
+              <p className="font-sans text-sm font-bold text-makecode-brown">
+                {selectedFile ? selectedFile.name : "Drop a MakeCode PNG or standalone .js here, or click to browse"}
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".png,.js,image/png,text/javascript,application/javascript"
+                className="hidden"
+                onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+              />
+            </div>
+
+            {pngNeedsVerification && turnstile.widget}
+
+            <button
+              onClick={() => void loadSelectedSource()}
+              disabled={busy || (!shareUrl.trim() && !selectedFile) || (pngNeedsVerification && !turnstile.ready)}
+              className="rounded-lg border-4 border-makecode-black bg-makecode-cyan px-4 py-2 font-sans text-sm font-bold text-makecode-black transition-colors hover:bg-makecode-yellow disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {phase === "loading" ? "Loading…" : "Load game"}
+            </button>
+
+            {loadingMessage && <p className="font-sans text-sm font-bold text-makecode-white">{loadingMessage}</p>}
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="relative">
-              <GamePreview code={jsCode} iframeRef={iframeRef} onError={(message) => {
+              <GamePreview code={jsCode} iframeRef={iframeRef} version={arcadeVersion} onError={(message) => {
                 setError(message);
                 setPhase("error");
               }} />
@@ -239,6 +400,7 @@ export default function GifRecorder() {
       <div className="border-2 border-makecode-black bg-makecode-dark p-4 font-sans text-sm text-white">
         <p className="font-bold text-makecode-yellow">Capture flow</p>
         <ol className="mt-2 list-decimal pl-5">
+          <li>Load a share URL, MakeCode PNG, or existing standalone .js file.</li>
           <li>Wait for the simulator to finish loading, then click inside it once if the game needs input focus.</li>
           <li>Play until you reach the exact moment you want the cover art to start.</li>
           <li>Press record; capture starts immediately. Keep playing for six seconds and encoding starts automatically afterward.</li>
