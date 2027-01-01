@@ -102,7 +102,7 @@ export default function RepoToPng() {
     <div className="flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span className="font-sans text-sm font-bold text-makecode-brown">
+          <span className="font-sans text-sm font-bold text-makecode-tan">
             GitHub repo URL
           </span>
           <input
@@ -115,7 +115,7 @@ export default function RepoToPng() {
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-sans text-sm font-bold text-makecode-brown">
+          <span className="font-sans text-sm font-bold text-makecode-tan">
             Branch / tag / commit <span className="font-normal">(optional — defaults to the default branch)</span>
           </span>
           <input

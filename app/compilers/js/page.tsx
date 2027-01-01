@@ -3,13 +3,13 @@ import Link from "next/link";
 import JsCompiler from "./js-compiler";
 
 export const metadata: Metadata = {
-  title: "PNG → Game.js Compiler — MakeCode Games",
-  description: "Convert a MakeCode Arcade PNG export to a standalone JavaScript game file.",
+  title: "Compile to Game.js — MakeCode Games",
+  description: "Compile a MakeCode Arcade share link or PNG export to a standalone JavaScript game file.",
 };
 
 export const maxDuration = 300;
 
-export default function PngToJsPage() {
+export default function JsCompilerPage() {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-8">
       <div className="flex flex-col gap-6">
@@ -21,11 +21,11 @@ export default function PngToJsPage() {
             ← All compilers
           </Link>
           <h1 className="mt-2 font-sans text-2xl font-bold text-makecode-yellow">
-            PNG → Game.js Compiler
+            Compile to Game.js
           </h1>
           <p className="mt-1 font-sans text-sm text-makecode-tan">
-            Upload a MakeCode Arcade PNG export to generate a standalone
-            JavaScript game file.
+            Paste a MakeCode Arcade share link or upload a PNG export to generate a
+            standalone JavaScript game file.
           </p>
         </div>
         <JsCompiler />

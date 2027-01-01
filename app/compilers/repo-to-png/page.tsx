@@ -3,7 +3,7 @@ import Link from "next/link";
 import RepoToPng from "./repo-to-png-compiler";
 
 export const metadata: Metadata = {
-  title: "GitHub Repo → MakeCode PNG — MakeCode Games",
+  title: "Compile to PNG (GitHub repo) — MakeCode Games",
   description:
     "Generate a MakeCode Arcade project PNG straight from a public GitHub repo — no editor import needed.",
 };
@@ -22,7 +22,7 @@ export default function RepoToPngPage() {
             ← All compilers
           </Link>
           <h1 className="mt-2 font-sans text-2xl font-bold text-makecode-yellow">
-            GitHub Repo → MakeCode PNG
+            Compile to PNG (GitHub repo)
           </h1>
           <p className="mt-1 font-sans text-sm text-makecode-tan">
             Point at a public GitHub repo containing a MakeCode Arcade project

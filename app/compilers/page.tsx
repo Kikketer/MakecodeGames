@@ -5,7 +5,7 @@ import { COMPILER_TOOLS, type CompilerIcon } from "./compiler-tools";
 export const metadata: Metadata = {
   title: "Compilers — MakeCode Games",
   description:
-    "Convert MakeCode Arcade PNG exports into native Linux (x86 or ARM) and Windows executables, Raspberry Pi ELF binaries, or JavaScript for Chromium arcade cabinets.",
+    "Compile MakeCode Arcade games from a share link or PNG export into native Linux (x86 or ARM) and Windows executables, Raspberry Pi ELF binaries, or JavaScript for Chromium arcade cabinets.",
 };
 
 function ToolIcon({ id }: { id: CompilerIcon }) {
@@ -97,7 +97,7 @@ function ToolIcon({ id }: { id: CompilerIcon }) {
           <path d="M9 18c-4.51 2-5-2-7-2" />
         </svg>
       );
-    case "png-to-js":
+    case "js":
       return (
         <svg
           className={common}
@@ -144,7 +144,7 @@ export default function CompilersPage() {
           Compile Your Game
         </h1>
         <p className="max-w-2xl font-sans text-lg text-makecode-tan">
-          Turn a MakeCode Arcade PNG export into something your arcade cabinet
+          Turn a MakeCode Arcade share link or PNG export into something your arcade cabinet
           (or computer) can run. Pick the compiler that matches your setup —
           each one links to the guide for installing and running it.
         </p>
